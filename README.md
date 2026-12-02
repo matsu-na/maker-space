@@ -46,8 +46,8 @@ npm run lint     # 运行 Oxlint
 src/
 ├── components/
 │   ├── layout/
-│   │   ├── app-layout.tsx    # 顶栏、页面过渡、移动端抽屉
-│   │   └── app-sidebar.tsx   # 桌面侧边栏与导航
+│   │   ├── app-layout.tsx    # 左右结构、页面标题、页面过渡与移动端抽屉
+│   │   └── app-sidebar.tsx   # 侧边栏（可折叠）、导航与主题切换
 │   ├── ui/                   # shadcn/ui 基础组件
 │   └── theme-toggle.tsx      # 明暗主题切换
 ├── hooks/
@@ -64,6 +64,12 @@ src/
 ├── index.css                 # Tailwind 与主题变量
 └── main.tsx                  # 应用入口
 ```
+
+## 布局
+
+界面不设独立顶栏：左侧为桌面端侧边栏，右侧为内容区；小屏幕下侧边栏改为抽屉。内容区顶部以图标 + 标题作为页面引导。
+
+侧边栏顶部为 Maker Space 品牌区（含折叠按钮，移动端抽屉为关闭按钮），底部放主题切换按钮。侧边栏展开宽 256px、折叠宽 64px（仅显示图标，悬停显示名称），导航选中项带左侧指示条。折叠状态保存在 `localStorage` 的 `maker-space-sidebar-collapsed` 中。
 
 ## 添加页面
 
