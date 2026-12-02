@@ -27,15 +27,15 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { testSupabaseConnection } from '@/lib/supabase'
 import {
   clearSupabaseConfig,
   emptySupabaseConfig,
   loadSupabaseConfig,
   saveSupabaseConfig,
-  testSupabaseConnection,
   type SupabaseConfig,
   type SupabaseConfigInput,
-} from '@/lib/supabase'
+} from '@/lib/supabase-config'
 
 type Feedback = {
   tone: 'success' | 'error'
@@ -284,7 +284,7 @@ export function StoragePage() {
               <div className="border-t pt-5">
                 <p className="text-xs font-medium">数据账号（可选）</p>
                 <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-                  填写后可验证账号权限。只填写 URL 和 key 也能保存并测试项目连接。
+                  填写后可验证账号权限。只填写 URL 和 key 也能保存并测试连接。
                 </p>
               </div>
 
@@ -436,7 +436,7 @@ export function StoragePage() {
               </div>
 
               <dl className="space-y-3 text-xs">
-                <StatusRow label="项目地址" value={saved.url || '—'} mono />
+                <StatusRow label="Project URL" value={saved.url || '—'} mono />
                 <StatusRow
                   label="Anon Key"
                   value={maskSecret(saved.anonKey)}
@@ -473,7 +473,7 @@ export function StoragePage() {
                 <strong className="font-medium text-foreground">
                   只保存在本机。
                 </strong>{' '}
-                配置不会上传到本模板或第三方服务器。
+                配置不会上传到其他服务器。
               </p>
               <p>
                 <strong className="font-medium text-foreground">

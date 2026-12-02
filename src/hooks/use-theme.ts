@@ -1,8 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
 export type Theme = 'light' | 'dark'
 
 const STORAGE_KEY = 'maker-space-theme'
+
+const listeners = new Set<() => void>()
+let currentTheme: Theme | null = null
+
+function getSystemTheme(): Theme {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light'
+}
 
 function getInitialTheme(): Theme {
   const stored = window.localStorage.getItem(STORAGE_KEY)
@@ -11,31 +20,57 @@ function getInitialTheme(): Theme {
     return stored
   }
 
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light'
+  return getSystemTheme()
+}
+
+function getThemeSnapshot(): Theme {
+  currentTheme ??= getInitialTheme()
+  return currentTheme
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+function applyTheme(next: Theme) {
+  currentTheme = next
+
+  const root = document.documentElement
+  const isDark = next === 'dark'
+
+  root.classList.toggle('dark', isDark)
+  root.style.colorScheme = next
+  window.localStorage.setItem(STORAGE_KEY, next)
+
+  const themeColor = isDark ? '#1c1c1c' : '#fafafa'
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', themeColor)
+
+  listeners.forEach((listener) => listener())
+}
+
+export function setTheme(theme: Theme) {
+  applyTheme(theme)
 }
 
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme)
+  const theme = useSyncExternalStore<Theme>(
+    subscribe,
+    getThemeSnapshot,
+    () => 'light',
+  )
 
   useEffect(() => {
-    const root = document.documentElement
-    const isDark = theme === 'dark'
-
-    root.classList.toggle('dark', isDark)
-    root.style.colorScheme = theme
-    window.localStorage.setItem(STORAGE_KEY, theme)
-
-    const themeColor = isDark ? '#1c1c1c' : '#fafafa'
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', themeColor)
+    applyTheme(theme)
   }, [theme])
 
-  const toggleTheme = () => {
-    setTheme((current) => (current === 'dark' ? 'light' : 'dark'))
+  return {
+    theme,
+    setTheme,
+    toggleTheme: () => setTheme(theme === 'dark' ? 'light' : 'dark'),
   }
-
-  return { theme, setTheme, toggleTheme }
 }

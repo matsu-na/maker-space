@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ChevronRight, Menu, Plus } from 'lucide-react'
-import { Link, useLocation, useOutlet } from 'react-router'
+import { ChevronRight, Menu } from 'lucide-react'
+import { useLocation, useOutlet } from 'react-router'
 
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -13,9 +13,7 @@ type PageMeta = {
 }
 
 const pageMeta: Record<string, PageMeta> = {
-  '/': { section: '工作台', title: '欢迎' },
-  '/projects': { section: '工作台', title: '项目' },
-  '/library': { section: '工作台', title: '素材库' },
+  '/': { section: '工作台', title: '首页' },
   '/storage': { section: '系统', title: 'Supabase 存储' },
   '/settings': { section: '系统', title: '设置' },
 }
@@ -89,34 +87,7 @@ export function AppLayout() {
           </div>
 
           <div className="flex items-center gap-1">
-            <Button asChild size="sm" className="mr-1 hidden sm:inline-flex">
-              <Link to="/projects">
-                <Plus />
-                新建项目
-              </Link>
-            </Button>
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="mr-1 sm:hidden"
-            >
-              <Link to="/projects" aria-label="新建项目">
-                <Plus />
-              </Link>
-            </Button>
-
             <ThemeToggle />
-
-            <div className="mx-1 hidden h-5 w-px bg-border sm:block" />
-
-            <Link
-              to="/settings"
-              aria-label="打开个人设置"
-              className="ml-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground shadow-sm outline-none ring-offset-background transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-              MS
-            </Link>
           </div>
         </header>
 

@@ -1,6 +1,6 @@
 # Maker Space
 
-一个基于 Vite 的现代 React 项目模板，内置黑白风格的欢迎页、响应式 Layout 和完整的主题系统。
+一个本地优先的黑白风格 React 工作台，内置首页、Supabase 存储配置与设置页面。
 
 ## 技术栈
 
@@ -48,8 +48,9 @@ src/
 │   └── utils.ts              # cn() 类名合并工具
 ├── pages/
 │   ├── storage.tsx           # Supabase 存储配置页
-│   ├── welcome.tsx           # 欢迎页
-│   └── placeholder.tsx       # 占位页
+│   ├── settings.tsx          # 主题、本地数据与存储设置
+│   ├── welcome.tsx           # 首页
+│   └── placeholder.tsx       # 404 占位页
 ├── App.tsx                   # 路由配置
 ├── index.css                 # Tailwind 与主题变量
 └── main.tsx                  # 应用入口
@@ -87,14 +88,18 @@ npx shadcn@latest add dialog
 
 | 路径 | 页面 |
 | --- | --- |
-| `/` | 欢迎页 |
-| `/projects` | 项目（占位） |
-| `/library` | 素材库（占位） |
+| `/` | 首页 |
 | `/storage` | Supabase 存储配置 |
-| `/settings` | 设置（占位） |
+| `/settings` | 设置 |
 | `*` | 404 占位 |
 
-欢迎页与 Layout 已经完成，其余页面可以直接替换 `PlaceholderPage`，或者创建独立的页面组件。
+## 设置
+
+`/settings` 可以：
+
+- 切换浅色与深色主题，偏好保存在本机。
+- 查看 Supabase 配置状态并跳转到配置页。
+- 清除所有以 `maker-space-` 开头的浏览器本地数据。
 
 ## Supabase 存储
 

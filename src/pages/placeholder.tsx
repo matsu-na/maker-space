@@ -45,7 +45,7 @@ export function PlaceholderPage({
         <Button asChild variant="outline">
           <Link to="/">
             <ArrowLeft />
-            返回欢迎页
+            返回首页
           </Link>
         </Button>
       </div>

@@ -1,13 +1,10 @@
 import type { LucideIcon } from 'lucide-react'
 import {
-  ArrowUpRight,
   Blocks,
   Database,
-  FolderKanban,
+  HardDrive,
   Home,
-  Layers3,
   Settings2,
-  Sparkles,
   X,
 } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
@@ -23,9 +20,7 @@ type NavItem = {
 }
 
 const workspaceNav: NavItem[] = [
-  { label: '欢迎', to: '/', icon: Home, end: true },
-  { label: '项目', to: '/projects', icon: FolderKanban },
-  { label: '素材库', to: '/library', icon: Layers3 },
+  { label: '首页', to: '/', icon: Home, end: true },
 ]
 
 const systemNav: NavItem[] = [
@@ -130,21 +125,6 @@ export function AppSidebar({ onNavigate, onClose }: AppSidebarProps) {
         )}
       </div>
 
-      <div className="px-3 pb-2">
-        <div className="flex items-center gap-2.5 rounded-xl border bg-background/70 p-2.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground/5 text-foreground">
-            <Layers3 className="size-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-medium">个人工作区</p>
-            <p className="text-[11px] text-muted-foreground">本地模板</p>
-          </div>
-          <span className="rounded-full border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-            Beta
-          </span>
-        </div>
-      </div>
-
       <nav className="scrollbar-none flex-1 space-y-6 overflow-y-auto px-3 py-3">
         <NavigationGroup
           label="工作台"
@@ -158,53 +138,10 @@ export function AppSidebar({ onNavigate, onClose }: AppSidebarProps) {
         />
       </nav>
 
-      <div className="px-3 pb-3">
-        <div className="relative overflow-hidden rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/10 via-primary/[0.04] to-transparent p-3.5">
-          <div className="pointer-events-none absolute -top-8 -right-8 size-24 rounded-full bg-primary/15 blur-2xl" />
-          <div className="relative">
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <Sparkles className="size-4 text-primary" />
-              模板已就绪
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-              路由、主题与组件都已配置好，直接开始创作。
-            </p>
-            <Button
-              asChild
-              size="sm"
-              variant="secondary"
-              className="mt-3 w-full justify-between"
-            >
-              <Link to="/projects" onClick={onNavigate}>
-                浏览项目
-                <ArrowUpRight />
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      <div className="border-t p-3">
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground shadow-sm">
-            MS
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">Maker</p>
-            <p className="truncate text-xs text-muted-foreground">
-              hello@maker.space
-            </p>
-          </div>
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className="shrink-0 text-muted-foreground"
-          >
-            <Link to="/settings" onClick={onNavigate} aria-label="打开设置">
-              <Settings2 />
-            </Link>
-          </Button>
+      <div className="px-3 pb-4">
+        <div className="flex items-center gap-2 rounded-xl border border-dashed bg-background/40 px-3 py-2.5 text-[11px] text-muted-foreground">
+          <HardDrive className="size-3.5 shrink-0" />
+          配置与凭据仅保存在本机
         </div>
       </div>
     </div>
