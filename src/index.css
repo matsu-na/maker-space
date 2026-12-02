@@ -205,3 +205,93 @@
     display: none;
   }
 }
+
+/* 高德地图：隐藏自带标识与版权行（用户自行决定，注意审图号合规提示） */
+.amap-logo,
+.amap-copyright {
+  display: none !important;
+}
+
+/* 打卡点位信息窗：贴合本站明暗主题的自定义卡片 */
+.checkin-info-card {
+  position: relative;
+  min-width: 190px;
+  max-width: 260px;
+  padding: 12px 14px 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 10px 30px oklch(0 0 0 / 22%);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.checkin-info-card::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--popover);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.checkin-info-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.checkin-info-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--primary);
+}
+
+.checkin-info-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.checkin-info-close {
+  margin-left: auto;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.checkin-info-close:hover {
+  color: var(--foreground);
+}
+
+.checkin-info-time {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkin-info-label {
+  margin-top: 3px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.checkin-info-coords {
+  margin-top: 6px;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}

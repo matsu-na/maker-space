@@ -18,33 +18,65 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      should_deploy: ${{ steps.version.outputs.should_deploy }}
     steps:
+      # 只有提交信息末尾带 [vX.Y.Z] 才编译部署；手动触发不受此限制。
+      # commit message 通过 env 传入，避免作为 shell 代码执行。
+      - name: Check version tag
+        id: version
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "手动触发，直接部署。"
+            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          LAST_LINE=$(printf '%s\n' "$COMMIT_MESSAGE" | sed '/^[[:space:]]*$/d' | tail -n 1)
+          if printf '%s' "$LAST_LINE" | grep -Eq '\[v[0-9]+(\.[0-9]+)+\][[:space:]]*$'; then
+            echo "检测到版本号（$LAST_LINE），开始编译部署。"
+            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "提交信息末尾没有 [vX.Y.Z] 版本号，跳过编译部署。"
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout
+        if: steps.version.outputs.should_deploy == 'true'
         uses: actions/checkout@v4
 
       - name: Setup Node.js
+        if: steps.version.outputs.should_deploy == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
       - name: Configure Pages
+        if: steps.version.outputs.should_deploy == 'true'
         uses: actions/configure-pages@v5
         with:
           enablement: true
 
       - name: Install dependencies
+        if: steps.version.outputs.should_deploy == 'true'
         run: npm ci
 
       - name: Build
+        if: steps.version.outputs.should_deploy == 'true'
         run: npm run build
 
       - name: Prepare SPA fallback
+        if: steps.version.outputs.should_deploy == 'true'
         run: |
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
 
       - name: Upload artifact
+        if: steps.version.outputs.should_deploy == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -52,6 +84,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     needs: build
+    if: needs.build.outputs.should_deploy == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

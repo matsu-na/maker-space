@@ -45,6 +45,7 @@ npm run lint     # 运行 Oxlint
 ```text
 src/
 ├── components/
+│   ├── checkin-map.tsx       # 高德地图卡片（Key 配置在设置页）
 │   ├── layout/
 │   │   ├── app-layout.tsx    # 左右结构、页面标题、页面过渡与移动端抽屉
 │   │   └── app-sidebar.tsx   # 侧边栏（可折叠）、导航与主题切换
@@ -60,10 +61,13 @@ src/
 ├── lib/
 │   ├── supabase.ts           # Supabase 客户端与连接测试
 │   ├── supabase-config.ts    # 本机配置读写与变更通知
-│   ├── checkin.ts            # 打卡记录读写与浏览器定位封装
+│   ├── checkin.ts            # 打卡记录读取与定位封装
+│   ├── amap-config.ts        # 高德 Key / 安全密钥的本机配置
+│   ├── coords.ts             # WGS-84 转 GCJ-02 坐标转换
+│   ├── errors.ts             # 统一错误信息提取
 │   └── utils.ts              # cn() 类名合并工具
 ├── pages/
-│   ├── checkin.tsx           # 打卡图页面（热力图、统计与最近记录）
+│   ├── checkin.tsx           # 打卡图页面（热力图、统计与地图）
 │   ├── storage.tsx           # Supabase 存储配置页
 │   ├── tools.tsx             # 工具箱页面（分类筛选）
 │   ├── settings.tsx          # 主题、本地数据与存储设置
@@ -132,7 +136,19 @@ npx shadcn@latest add dialog
 
 ## 打卡图
 
-`/checkin` 是独立的打卡数据查看页（只读）：最近 26 周的打卡热力图，只标记「当天是否打卡」（同一天多次记录也只算一次），并显示今日状态、近 26 周打卡天数、连续天数、最后打卡时间与最近 10 条打卡记录，可手动刷新。页面不提供打卡写入功能，记录由打卡脚本写入 Supabase 的 `fuck_timer` 表（含经纬度与坐标文本）。未配置 Supabase 时页面会引导前往存储页。
+`/checkin` 是独立的打卡数据查看页（只读）：最近 26 周的打卡热力图（只标记「当天是否打卡」，同一天多次记录只算一次）、今日状态、近 26 周打卡天数、最后打卡时间，以及展示打卡位置的**高德地图**。页面不提供打卡写入功能，记录由打卡脚本写入 Supabase 的 `fuck_timer` 表（含经纬度与坐标文本）。未配置 Supabase 时页面会引导前往存储页。
+
+### 打卡地图配置
+
+地图使用高德 JS API 2.0，Key 与安全密钥需要自行申请，代码中只保留占位符、不内置任何可用凭据：
+
+1. 打开[高德开放平台控制台](https://console.amap.com/dev/key/app)，创建应用。
+2. 添加 Key，服务平台选择 **Web端(JS API)**，同时获取对应的**安全密钥 jsCode**。
+3. 在**设置**页的「地图服务」卡片填入 Key 与 jsCode 并保存；凭据只保存在当前浏览器（`maker-space-amap-config`），不会上传。打卡地图卡片右上角也提供了跳转设置的入口。
+
+地图按[高德官方 React 接入指引](https://lbs.amap.com/api/javascript-api-v2/guide/abc/amap-react)使用 `@amap/amap-jsapi-loader` 加载 JS API 2.0，Loader 会等待 AMap 命名空间完整就绪后再创建地图；切换 Key 时先 `reset()` 再重新加载。地图默认定位到最近一次打卡位置，点击热力图中已打卡的日期（格子高亮）即可切换到当天的坐标并弹出该次打卡信息，点「查看最近一次」复位。
+
+安全提醒：凭据以明文传给高德 SDK。个人使用请在高德控制台为 Key 配置 Referer 域名白名单；公开部署应改用服务端代理转发（官方文档推荐），避免 Key 被盗用。境内打卡坐标会从 WGS-84 转换为 GCJ-02 后落点，境外坐标原样显示。
 
 使用前先在 Supabase SQL Editor 中创建表：
 

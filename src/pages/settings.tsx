@@ -1,15 +1,20 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import {
   ArrowUpRight,
   Check,
   Database,
+  ExternalLink,
   HardDrive,
+  MapPinned,
   Moon,
+  Save,
   Settings2,
   ShieldCheck,
   Sun,
   Trash,
+  Trash2,
+  TriangleAlert,
 } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -22,7 +27,16 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { useTheme, type Theme } from '@/hooks/use-theme'
+import {
+  AMAP_CONFIG_EVENT,
+  clearAmapConfig,
+  isAmapConfigured,
+  loadAmapConfig,
+  saveAmapConfig,
+} from '@/lib/amap-config'
+import { errorMessage } from '@/lib/errors'
 import { loadSupabaseConfig } from '@/lib/supabase-config'
 import { cn } from '@/lib/utils'
 
@@ -49,8 +63,45 @@ const themeOptions: {
 export function SettingsPage() {
   const { theme, setTheme } = useTheme()
   const [config] = useState(loadSupabaseConfig)
+  const [amapConfig, setAmapConfig] = useState(loadAmapConfig)
+  const [amapKey, setAmapKey] = useState(amapConfig.key)
+  const [amapSecurityCode, setAmapSecurityCode] = useState(
+    amapConfig.securityCode,
+  )
+  const [amapError, setAmapError] = useState<string | null>(null)
 
   const configured = Boolean(config.url && config.anonKey)
+  const amapConfigured = isAmapConfigured(amapConfig)
+
+  useEffect(() => {
+    const reload = () => {
+      const next = loadAmapConfig()
+      setAmapConfig(next)
+      setAmapKey(next.key)
+      setAmapSecurityCode(next.securityCode)
+    }
+    window.addEventListener(AMAP_CONFIG_EVENT, reload)
+    return () => window.removeEventListener(AMAP_CONFIG_EVENT, reload)
+  }, [])
+
+  const handleSaveAmap = () => {
+    setAmapError(null)
+    try {
+      setAmapConfig(
+        saveAmapConfig({ key: amapKey, securityCode: amapSecurityCode }),
+      )
+    } catch (error) {
+      setAmapError(errorMessage(error))
+    }
+  }
+
+  const handleClearAmap = () => {
+    setAmapKey('')
+    setAmapSecurityCode('')
+    setAmapError(null)
+    clearAmapConfig()
+    setAmapConfig(loadAmapConfig())
+  }
 
   const handleResetLocalData = () => {
     const confirmed = window.confirm(
@@ -85,7 +136,7 @@ export function SettingsPage() {
           设置
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-          管理界面主题、本地数据与 Supabase 存储配置。
+          管理界面主题、高德地图 Key、本地数据与 Supabase 存储配置。
         </p>
       </div>
 
@@ -147,6 +198,91 @@ export function SettingsPage() {
                   )
                 })}
               </div>
+            </CardContent>
+          </Card>
+
+          <Card className="gap-0 overflow-hidden py-0">
+            <CardHeader className="border-b bg-muted/20 px-5 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="text-sm">地图服务</CardTitle>
+                  <CardDescription className="text-xs">
+                    配置高德 JS API Key 与安全密钥，供打卡地图使用。
+                  </CardDescription>
+                </div>
+                <Badge
+                  variant={amapConfigured ? 'default' : 'outline'}
+                  className="h-5 px-2 text-[10px]"
+                >
+                  {amapConfigured ? '已配置' : '未配置'}
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4 p-5">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1.5">
+                  <span className="text-xs font-medium">Web端(JS API) Key</span>
+                  <Input
+                    value={amapKey}
+                    onChange={(event) => setAmapKey(event.target.value)}
+                    placeholder="请填写自行申请的高德 Key"
+                    autoComplete="off"
+                  />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-medium">安全密钥 jsCode</span>
+                  <Input
+                    value={amapSecurityCode}
+                    onChange={(event) => setAmapSecurityCode(event.target.value)}
+                    placeholder="请填写对应的安全密钥"
+                    autoComplete="off"
+                  />
+                </label>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" size="sm" onClick={handleSaveAmap}>
+                  <Save />
+                  保存配置
+                </Button>
+                {amapConfig.key || amapConfig.securityCode ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={handleClearAmap}
+                  >
+                    <Trash2 />
+                    清除
+                  </Button>
+                ) : null}
+              </div>
+              {amapError ? (
+                <p className="text-xs text-destructive">{amapError}</p>
+              ) : null}
+              <p className="flex items-start gap-1.5 text-[11px] leading-5 text-muted-foreground">
+                <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+                <span>
+                  凭据仅保存在当前浏览器且以明文传给高德 SDK。若地图显示空白，通常是
+                  Key 类型选错、jsCode 与 Key 不匹配，或未把当前域名加入白名单——本地访问填
+                  localhost，线上部署填你的站点域名。公开部署应改用服务端代理转发，避免 Key 被滥用。
+                </span>
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                申请入口：
+                <a
+                  href="https://console.amap.com/dev/key/app"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ml-1 inline-flex items-center gap-0.5 underline underline-offset-2"
+                >
+                  高德开放平台控制台 <ExternalLink className="size-3" />
+                </a>
+                ，创建应用后添加 Key，服务平台选择「Web端(JS API)」，同时获取安全密钥。
+              </p>
+              <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                <MapPinned className="size-3.5 shrink-0" />
+                配置保存后，打卡地图会自动重新加载。
+              </p>
             </CardContent>
           </Card>
 
@@ -262,7 +398,7 @@ export function SettingsPage() {
             </CardHeader>
             <CardContent className="space-y-3 p-5 text-xs leading-5 text-muted-foreground">
               <p>
-                Supabase 地址、密钥与账号只保存在当前浏览器，不会上传到其他服务器。
+                Supabase 地址、密钥与账号，以及高德 Key 与安全密钥，都只保存在当前浏览器，不会上传到其他服务器。
               </p>
               <p>
                 请使用 anon public key；service_role key 会绕过行级安全策略，不应出现在浏览器中。
