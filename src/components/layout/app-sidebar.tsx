@@ -7,6 +7,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings2,
+  Wrench,
   X,
 } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
@@ -24,6 +25,7 @@ type NavItem = {
 
 const workspaceNav: NavItem[] = [
   { label: '首页', to: '/', icon: Home, end: true },
+  { label: '工具箱', to: '/tools', icon: Wrench },
 ]
 
 const systemNav: NavItem[] = [

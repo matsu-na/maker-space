@@ -48,6 +48,11 @@ src/
 │   ├── layout/
 │   │   ├── app-layout.tsx    # 左右结构、页面标题、页面过渡与移动端抽屉
 │   │   └── app-sidebar.tsx   # 侧边栏（可折叠）、导航与主题切换
+│   ├── tools/                # 工具箱组件（文本/编码/开发/生成）
+│   │   ├── tool-card.tsx     # 工具卡片与输出框等共用 UI
+│   │   ├── text-tools.tsx    # 文本统计、命名转换、文本去重
+│   │   ├── data-tools.tsx    # Base64、URL、JSON、时间戳、哈希
+│   │   └── generator-tools.tsx # 随机密码、UUID、颜色转换
 │   ├── ui/                   # shadcn/ui 基础组件
 │   └── theme-toggle.tsx      # 明暗主题切换
 ├── hooks/
@@ -57,6 +62,7 @@ src/
 │   └── utils.ts              # cn() 类名合并工具
 ├── pages/
 │   ├── storage.tsx           # Supabase 存储配置页
+│   ├── tools.tsx             # 工具箱页面（分类筛选）
 │   ├── settings.tsx          # 主题、本地数据与存储设置
 │   ├── welcome.tsx           # 首页
 │   └── placeholder.tsx       # 404 占位页
@@ -104,9 +110,21 @@ npx shadcn@latest add dialog
 | 路径 | 页面 |
 | --- | --- |
 | `/` | 首页 |
+| `/tools` | 工具箱 |
 | `/storage` | Supabase 存储配置 |
 | `/settings` | 设置 |
 | `*` | 404 占位 |
+
+## 工具箱
+
+`/tools` 提供 11 个本地运行的小工具，分为文本、编码、开发、生成四类，支持按分类筛选：
+
+- **文本**：文本统计（字符、词、行、字节）、命名风格转换、按行去重。
+- **编码**：Base64 与 URL 编解码（支持 UTF-8 中文）。
+- **开发**：JSON 格式化与压缩、时间戳互转、SHA-1/256/384/512 哈希计算。
+- **生成**：随机密码（加密安全随机数）、UUID v4、HEX/RGB 颜色转换。
+
+所有计算都在浏览器内完成，不会上传任何数据。哈希功能依赖 Web Crypto API，需通过 HTTPS 或 localhost 访问。工具页采用懒加载，不进入主包。
 
 ## 设置
 

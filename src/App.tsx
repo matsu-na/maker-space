@@ -13,6 +13,12 @@ const StoragePage = lazy(() =>
   })),
 )
 
+const ToolsPage = lazy(() =>
+  import('@/pages/tools').then((module) => ({
+    default: module.ToolsPage,
+  })),
+)
+
 function PageLoading() {
   return (
     <div className="flex min-h-[40vh] items-center justify-center">
@@ -31,6 +37,14 @@ function App() {
           element={
             <Suspense fallback={<PageLoading />}>
               <StoragePage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="tools"
+          element={
+            <Suspense fallback={<PageLoading />}>
+              <ToolsPage />
             </Suspense>
           }
         />
