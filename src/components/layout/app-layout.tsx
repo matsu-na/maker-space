@@ -16,6 +16,7 @@ const pageMeta: Record<string, PageMeta> = {
   '/': { section: '工作台', title: '欢迎' },
   '/projects': { section: '工作台', title: '项目' },
   '/library': { section: '工作台', title: '素材库' },
+  '/storage': { section: '系统', title: 'Supabase 存储' },
   '/settings': { section: '系统', title: '设置' },
 }
 

@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   ArrowUpRight,
   Blocks,
+  Database,
   FolderKanban,
   Home,
   Layers3,
@@ -28,6 +29,7 @@ const workspaceNav: NavItem[] = [
 ]
 
 const systemNav: NavItem[] = [
+  { label: '存储', to: '/storage', icon: Database },
   { label: '设置', to: '/settings', icon: Settings2 },
 ]
 

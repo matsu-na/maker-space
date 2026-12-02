@@ -1,6 +1,8 @@
+import { lazy, Suspense } from 'react'
 import {
   FolderKanban,
   Layers3,
+  LoaderCircle,
   MapPinOff,
   Settings2,
 } from 'lucide-react'
@@ -9,6 +11,20 @@ import { Route, Routes } from 'react-router'
 import { AppLayout } from '@/components/layout/app-layout'
 import { PlaceholderPage } from '@/pages/placeholder'
 import { WelcomePage } from '@/pages/welcome'
+
+const StoragePage = lazy(() =>
+  import('@/pages/storage').then((module) => ({
+    default: module.StoragePage,
+  })),
+)
+
+function PageLoading() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center">
+      <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
+    </div>
+  )
+}
 
 function App() {
   return (
@@ -33,6 +49,14 @@ function App() {
               title="素材库"
               description="把常用的组件、图标、配色和灵感收集在这里。为你的创作准备一个随时可用的工具箱。"
             />
+          }
+        />
+        <Route
+          path="storage"
+          element={
+            <Suspense fallback={<PageLoading />}>
+              <StoragePage />
+            </Suspense>
           }
         />
         <Route

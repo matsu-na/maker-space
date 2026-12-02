@@ -11,6 +11,7 @@
 - **React Router 8** — 嵌套路由与共享 Layout
 - **Motion** — 页面切换与微交互动画
 - **Lucide Icons** — 统一的线性图标
+- **Supabase** — 可选的云端数据存储（在页面中配置）
 
 ## 开始使用
 
@@ -43,8 +44,10 @@ src/
 ├── hooks/
 │   └── use-theme.ts          # 主题状态与 localStorage 持久化
 ├── lib/
+│   ├── supabase.ts           # Supabase 配置读取、保存与连接测试
 │   └── utils.ts              # cn() 类名合并工具
 ├── pages/
+│   ├── storage.tsx           # Supabase 存储配置页
 │   ├── welcome.tsx           # 欢迎页
 │   └── placeholder.tsx       # 占位页
 ├── App.tsx                   # 路由配置
@@ -87,7 +90,28 @@ npx shadcn@latest add dialog
 | `/` | 欢迎页 |
 | `/projects` | 项目（占位） |
 | `/library` | 素材库（占位） |
+| `/storage` | Supabase 存储配置 |
 | `/settings` | 设置（占位） |
 | `*` | 404 占位 |
 
 欢迎页与 Layout 已经完成，其余页面可以直接替换 `PlaceholderPage`，或者创建独立的页面组件。
+
+## Supabase 存储
+
+访问 `/storage` 可以配置 Supabase 项目：
+
+1. 在 Supabase 控制台的 **Project Settings → API** 中复制 Project URL 与 anon public key。
+2. 可选填写数据账号（邮箱与密码），用于验证登录权限。
+3. 保存配置后，页面会写入浏览器 `localStorage`，键名为 `maker-space-supabase-config`。
+4. 点击「测试连接」会请求 Supabase REST 接口；填写账号时会额外验证一次登录。
+
+业务代码中可以直接读取本机配置：
+
+```ts
+import { createSupabaseClient } from '@/lib/supabase'
+
+const supabase = createSupabaseClient()
+const { data, error } = await supabase.from('your_table').select()
+```
+
+> **安全提示**：配置只保存在当前浏览器，密码为明文存储。请使用 anon public key，绝不要填入 service_role key，也不要在公共设备上保存密码。若关闭「在本设备保存邮箱与密码」，密码不会写入 localStorage。
