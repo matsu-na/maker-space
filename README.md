@@ -31,6 +31,15 @@ npm run preview  # 预览生产构建
 npm run lint     # 运行 Oxlint
 ```
 
+## 部署到 GitHub Pages
+
+仓库已包含 `.github/workflows/deploy.yml`，推送到 `main` 或手动运行 `Deploy GitHub Pages` workflow 即可自动构建并部署。
+
+- 部署地址：<https://matsu-na.github.io/maker-space/>
+- 生产构建的 Vite `base` 为 `/maker-space/`，本地开发仍使用根路径 `/`。
+- 工作流会生成 `404.html` 作为 SPA 路由回退，并写入 `.nojekyll`。
+- 首次运行会尝试自动启用 Pages；如果仓库策略不允许，请在 **Settings → Pages** 中将 Source 设为 **GitHub Actions** 后重新运行。
+
 ## 项目结构
 
 ```text
