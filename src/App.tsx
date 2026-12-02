@@ -7,6 +7,12 @@ import { PlaceholderPage } from '@/pages/placeholder'
 import { SettingsPage } from '@/pages/settings'
 import { WelcomePage } from '@/pages/welcome'
 
+const CheckInPage = lazy(() =>
+  import('@/pages/checkin').then((module) => ({
+    default: module.CheckInPage,
+  })),
+)
+
 const StoragePage = lazy(() =>
   import('@/pages/storage').then((module) => ({
     default: module.StoragePage,
@@ -32,6 +38,14 @@ function App() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<WelcomePage />} />
+        <Route
+          path="checkin"
+          element={
+            <Suspense fallback={<PageLoading />}>
+              <CheckInPage />
+            </Suspense>
+          }
+        />
         <Route
           path="storage"
           element={

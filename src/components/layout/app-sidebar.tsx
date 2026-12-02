@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   Blocks,
+  CalendarCheck,
   Database,
   HardDrive,
   Home,
@@ -25,6 +26,7 @@ type NavItem = {
 
 const workspaceNav: NavItem[] = [
   { label: '首页', to: '/', icon: Home, end: true },
+  { label: '打卡图', to: '/checkin', icon: CalendarCheck },
   { label: '工具箱', to: '/tools', icon: Wrench },
 ]
 

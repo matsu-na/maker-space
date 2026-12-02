@@ -53,7 +53,7 @@ export function saveSupabaseConfig(input: SupabaseConfigInput): SupabaseConfig {
   const anonKey = input.anonKey.trim()
 
   if (!anonKey) {
-    throw new Error('请填写 anon public key')
+    throw new Error('请填写 Publishable key 或 anon key')
   }
 
   const next: SupabaseConfig = {
@@ -75,11 +75,14 @@ export function saveSupabaseConfig(input: SupabaseConfigInput): SupabaseConfig {
     JSON.stringify(stored),
   )
 
+  window.dispatchEvent(new Event('maker-space:supabase-config-changed'))
+
   return next
 }
 
 export function clearSupabaseConfig() {
   window.localStorage.removeItem(SUPABASE_CONFIG_STORAGE_KEY)
+  window.dispatchEvent(new Event('maker-space:supabase-config-changed'))
 }
 
 export function normalizeSupabaseUrl(input: string): string {

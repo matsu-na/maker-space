@@ -2,11 +2,14 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { motion } from 'motion/react'
 import {
+  Check,
   CircleCheck,
   CircleX,
+  Copy,
   Database,
   Eye,
   EyeOff,
+  FileCode2,
   HardDrive,
   LoaderCircle,
   PlugZap,
@@ -41,6 +44,25 @@ type Feedback = {
   tone: 'success' | 'error'
   message: string
 }
+
+const CREATE_TABLE_SQL = `create table fuck_timer
+(
+  id          bigint generated always as identity primary key,
+  recorded_at timestamp with time zone default now() not null,
+  location    text                                   not null,
+  latitude    double precision                       not null,
+  longitude   double precision                       not null
+);
+
+grant select, insert on public.fuck_timer to anon;`
+
+const RLS_SQL = `alter table fuck_timer enable row level security;
+
+create policy "anon read check-ins" on fuck_timer
+  for select to anon using (true);
+
+create policy "anon insert check-ins" on fuck_timer
+  for insert to anon with check (true);`
 
 function toForm(config: SupabaseConfig): SupabaseConfigInput {
   return {
@@ -90,6 +112,41 @@ function Field({
       {hint ? (
         <p className="text-[11px] leading-5 text-muted-foreground">{hint}</p>
       ) : null}
+    </div>
+  )
+}
+
+function SqlBlock({ label, sql }: { label: string; sql: string }) {
+  const [copied, setCopied] = useState(false)
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(sql)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1600)
+    } catch {
+      // 剪贴板不可用时保持原状。
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium">{label}</span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => void handleCopy()}
+          className="h-7 gap-1 px-2 text-xs"
+        >
+          {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
+          {copied ? '已复制' : '复制'}
+        </Button>
+      </div>
+      <pre className="overflow-x-auto rounded-lg border bg-muted/40 p-3 text-[11px] leading-5">
+        <code>{sql}</code>
+      </pre>
     </div>
   )
 }
@@ -250,8 +307,8 @@ export function StoragePage() {
 
               <Field
                 id="supabase-anon-key"
-                label="Anon public key"
-                hint="请使用 anon public key，切勿使用 service_role key。"
+                label="Publishable key / anon key"
+                hint="在 Project Settings → API Keys 或 Connect 面板复制。旧项目的 anon public key 也可用；切勿使用 secret key 或 service_role key。"
               >
                 <div className="relative">
                   <Input
@@ -261,7 +318,7 @@ export function StoragePage() {
                     onChange={(event) =>
                       update('anonKey', event.target.value)
                     }
-                    placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…"
+                    placeholder="sb_publishable_… 或 eyJ…"
                     autoComplete="off"
                     spellCheck={false}
                     className="pr-10 font-mono text-xs"
@@ -477,9 +534,9 @@ export function StoragePage() {
               </p>
               <p>
                 <strong className="font-medium text-foreground">
-                  使用 anon public key。
+                  使用 Publishable key（或旧版 anon key）。
                 </strong>{' '}
-                service_role key 会绕过行级安全策略，绝不能放进浏览器。
+                secret key 与 service_role key 会绕过行级安全策略，绝不能放进浏览器。
               </p>
               <p>
                 <strong className="font-medium text-foreground">
@@ -491,6 +548,29 @@ export function StoragePage() {
           </Card>
         </div>
       </div>
+
+      <Card className="mt-4 gap-0 overflow-hidden py-0">
+        <CardHeader className="border-b px-5 py-4">
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <FileCode2 className="size-4" />
+            打卡表初始化
+          </CardTitle>
+          <CardDescription className="text-xs">
+            在 Supabase 控制台左侧的 SQL Editor 中依次执行以下 SQL，侧边栏的打卡图就能读写数据。
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4 p-5">
+          <SqlBlock label="1. 创建 fuck_timer 表" sql={CREATE_TABLE_SQL} />
+          <SqlBlock
+            label="2. 配置 anon 读取与插入权限（可选）"
+            sql={RLS_SQL}
+          />
+          <p className="text-[11px] leading-5 text-muted-foreground">
+            建表语句已包含给 anon 角色授权，否则会报 permission denied。第二段仅在表启用了行级安全（RLS）时需要执行，它允许任何持有公开 key
+            的人读写打卡数据，适合个人使用；公开部署请改为按用户鉴权的策略。
+          </p>
+        </CardContent>
+      </Card>
 
       <Card className="mt-4 gap-0 overflow-hidden py-0">
         <CardHeader className="border-b px-5 py-4">

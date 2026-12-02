@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { LucideIcon } from 'lucide-react'
 import {
+  CalendarCheck,
   Database,
   FileQuestion,
   Home,
@@ -23,6 +24,7 @@ type PageMeta = {
 
 const pageMeta: Record<string, PageMeta> = {
   '/': { title: '首页', icon: Home },
+  '/checkin': { title: '打卡图', icon: CalendarCheck },
   '/tools': { title: '工具箱', icon: Wrench },
   '/storage': { title: 'Supabase 存储', icon: Database },
   '/settings': { title: '设置', icon: Settings2 },

@@ -58,9 +58,12 @@ src/
 ├── hooks/
 │   └── use-theme.ts          # 主题状态与 localStorage 持久化
 ├── lib/
-│   ├── supabase.ts           # Supabase 配置读取、保存与连接测试
+│   ├── supabase.ts           # Supabase 客户端与连接测试
+│   ├── supabase-config.ts    # 本机配置读写与变更通知
+│   ├── checkin.ts            # 打卡记录读写与浏览器定位封装
 │   └── utils.ts              # cn() 类名合并工具
 ├── pages/
+│   ├── checkin.tsx           # 打卡图页面（热力图、统计与最近记录）
 │   ├── storage.tsx           # Supabase 存储配置页
 │   ├── tools.tsx             # 工具箱页面（分类筛选）
 │   ├── settings.tsx          # 主题、本地数据与存储设置
@@ -75,7 +78,7 @@ src/
 
 界面不设独立顶栏：左侧为桌面端侧边栏，右侧为内容区；小屏幕下侧边栏改为抽屉。内容区顶部以图标 + 标题作为页面引导。
 
-侧边栏顶部为 Maker Space 品牌区（含折叠按钮，移动端抽屉为关闭按钮），底部放主题切换按钮。侧边栏展开宽 256px、折叠宽 64px（仅显示图标，悬停显示名称），导航选中项带左侧指示条。折叠状态保存在 `localStorage` 的 `maker-space-sidebar-collapsed` 中。
+侧边栏顶部为 Maker Space 品牌区（含折叠按钮，移动端抽屉为关闭按钮），底部放本地提示与主题切换按钮；打卡图是独立的二级页面，通过导航进入。侧边栏展开宽 256px、折叠宽 64px（仅显示图标，悬停显示名称），导航选中项带左侧指示条。折叠状态保存在 `localStorage` 的 `maker-space-sidebar-collapsed` 中。
 
 ## 添加页面
 
@@ -110,6 +113,7 @@ npx shadcn@latest add dialog
 | 路径 | 页面 |
 | --- | --- |
 | `/` | 首页 |
+| `/checkin` | 打卡图 |
 | `/tools` | 工具箱 |
 | `/storage` | Supabase 存储配置 |
 | `/settings` | 设置 |
@@ -126,6 +130,41 @@ npx shadcn@latest add dialog
 
 所有计算都在浏览器内完成，不会上传任何数据。哈希功能依赖 Web Crypto API，需通过 HTTPS 或 localhost 访问。工具页采用懒加载，不进入主包。
 
+## 打卡图
+
+`/checkin` 是独立的打卡数据查看页（只读）：最近 26 周的打卡热力图，只标记「当天是否打卡」（同一天多次记录也只算一次），并显示今日状态、近 26 周打卡天数、连续天数、最后打卡时间与最近 10 条打卡记录，可手动刷新。页面不提供打卡写入功能，记录由打卡脚本写入 Supabase 的 `fuck_timer` 表（含经纬度与坐标文本）。未配置 Supabase 时页面会引导前往存储页。
+
+使用前先在 Supabase SQL Editor 中创建表：
+
+```sql
+create table fuck_timer
+(
+  id          bigint generated always as identity primary key,
+  recorded_at timestamp with time zone default now() not null,
+  location    text                                   not null,
+  latitude    double precision                       not null,
+  longitude   double precision                       not null
+);
+
+grant select, insert on public.fuck_timer to anon;
+```
+
+`grant` 不能省略：SQL 新建的表默认不授予 anon 角色任何权限，缺少它会在连接测试时得到 `permission denied`。
+
+若启用了行级安全（RLS），需要为 anon 角色开放读取与插入：
+
+```sql
+alter table fuck_timer enable row level security;
+
+create policy "anon read check-ins" on fuck_timer
+  for select to anon using (true);
+
+create policy "anon insert check-ins" on fuck_timer
+  for insert to anon with check (true);
+```
+
+> 以上是便于个人使用的宽松策略：任何持有 anon key 的人都能读写表中数据。若部署到公开站点，请改为按用户鉴权的策略，避免泄露位置数据。
+
 ## 设置
 
 `/settings` 可以：
@@ -138,7 +177,7 @@ npx shadcn@latest add dialog
 
 访问 `/storage` 可以配置 Supabase 项目：
 
-1. 在 Supabase 控制台的 **Project Settings → API** 中复制 Project URL 与 anon public key。
+1. 在 Supabase 控制台的 **Project Settings → API Keys**（或项目 **Connect** 面板）复制 Project URL 与 Publishable key；旧项目的 anon public key 同样可用。
 2. 可选填写数据账号（邮箱与密码），用于验证登录权限。
 3. 保存配置后，页面会写入浏览器 `localStorage`，键名为 `maker-space-supabase-config`。
 4. 点击「测试连接」会请求 Supabase REST 接口；填写账号时会额外验证一次登录。
@@ -152,4 +191,4 @@ const supabase = createSupabaseClient()
 const { data, error } = await supabase.from('your_table').select()
 ```
 
-> **安全提示**：配置只保存在当前浏览器，密码为明文存储。请使用 anon public key，绝不要填入 service_role key，也不要在公共设备上保存密码。若关闭「在本设备保存邮箱与密码」，密码不会写入 localStorage。
+> **安全提示**：配置只保存在当前浏览器，密码为明文存储。请使用 Publishable key（或旧版 anon key），绝不要填入 secret key 或 service_role key，也不要在公共设备上保存密码。若关闭「在本设备保存邮箱与密码」，密码不会写入 localStorage。
