@@ -1,0 +1,93 @@
+# Maker Space
+
+一个基于 Vite 的现代 React 项目模板，内置黑白风格的欢迎页、响应式 Layout 和完整的主题系统。
+
+## 技术栈
+
+- **React 19 + TypeScript** — 组件化开发与类型安全
+- **Vite 8** — 开发服务器与生产构建
+- **Tailwind CSS 4** — 基于 CSS 变量的设计系统
+- **shadcn/ui** — Button、Badge、Card、Input、Separator 等基础组件
+- **React Router 8** — 嵌套路由与共享 Layout
+- **Motion** — 页面切换与微交互动画
+- **Lucide Icons** — 统一的线性图标
+
+## 开始使用
+
+```bash
+npm install
+npm run dev
+```
+
+默认地址：<http://localhost:5173>
+
+## 常用命令
+
+```bash
+npm run dev      # 启动开发服务器
+npm run build    # 类型检查并构建生产版本
+npm run preview  # 预览生产构建
+npm run lint     # 运行 Oxlint
+```
+
+## 项目结构
+
+```text
+src/
+├── components/
+│   ├── layout/
+│   │   ├── app-layout.tsx    # 顶栏、页面过渡、移动端抽屉
+│   │   └── app-sidebar.tsx   # 桌面侧边栏与导航
+│   ├── ui/                   # shadcn/ui 基础组件
+│   └── theme-toggle.tsx      # 明暗主题切换
+├── hooks/
+│   └── use-theme.ts          # 主题状态与 localStorage 持久化
+├── lib/
+│   └── utils.ts              # cn() 类名合并工具
+├── pages/
+│   ├── welcome.tsx           # 欢迎页
+│   └── placeholder.tsx       # 占位页
+├── App.tsx                   # 路由配置
+├── index.css                 # Tailwind 与主题变量
+└── main.tsx                  # 应用入口
+```
+
+## 添加页面
+
+在 `src/pages` 中创建组件，然后到 `src/App.tsx` 添加路由：
+
+```tsx
+<Route path="about" element={<AboutPage />} />
+```
+
+页面会自动套用 `AppLayout`，并带有切换动画。若需要新的导航项，请修改 `src/components/layout/app-sidebar.tsx` 中的 `workspaceNav` 或 `systemNav`，同时更新 `app-layout.tsx` 里的 `pageMeta`。
+
+## 添加 shadcn/ui 组件
+
+项目已包含 `components.json` 和 `@` 路径别名，可以直接使用 CLI：
+
+```bash
+npx shadcn@latest add dialog
+```
+
+组件会生成在 `src/components/ui`，可以自由修改。
+
+> 如果 CLI 网络不可用，也可以手动将 shadcn/ui 的组件源码复制到该目录。
+
+## 主题
+
+整体采用黑白（单色）视觉风格：浅色模式以近黑为强调色、近白为底色，深色模式则反转。主题色定义在 `src/index.css` 的 `:root` 与 `.dark` 中，使用 OKLCH 色彩空间且色度（chroma）为 0。修改 `--primary`、`--background` 等变量即可更换整体配色。
+
+主题切换会持久化到 `localStorage`，键名为 `maker-space-theme`。`index.html` 中的内联脚本会在首屏渲染前应用主题，避免闪烁。
+
+## 路由
+
+| 路径 | 页面 |
+| --- | --- |
+| `/` | 欢迎页 |
+| `/projects` | 项目（占位） |
+| `/library` | 素材库（占位） |
+| `/settings` | 设置（占位） |
+| `*` | 404 占位 |
+
+欢迎页与 Layout 已经完成，其余页面可以直接替换 `PlaceholderPage`，或者创建独立的页面组件。
