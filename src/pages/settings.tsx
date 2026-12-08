@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import {
   ArrowUpRight,
   Check,
+  ChevronDown,
   Database,
   ExternalLink,
   HardDrive,
@@ -16,17 +17,11 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useTheme, type Theme } from '@/hooks/use-theme'
 import {
@@ -59,6 +54,43 @@ const themeOptions: {
     icon: Moon,
   },
 ]
+
+function SettingRow({
+  icon: Icon,
+  title,
+  description,
+  badge,
+  children,
+}: {
+  icon: LucideIcon
+  title: string
+  description: string
+  badge?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <details className="group border-b border-border/70 last:border-b-0">
+      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-lg px-3 py-4 outline-none transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring group-open:bg-muted/40 [&::-webkit-details-marker]:hidden">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-transparent bg-muted/60 text-muted-foreground transition-colors group-open:border-foreground/10 group-open:bg-background group-open:text-foreground">
+          <Icon className="size-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium tracking-tight">{title}</span>
+          <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+            {description}
+          </span>
+        </span>
+        {badge}
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180 group-open:text-foreground" />
+      </summary>
+      <div className="px-3 pb-6 sm:pl-[60px]">
+        <div className="animate-in fade-in-0 slide-in-from-top-1 border-t border-dashed pt-5 duration-200">
+          {children}
+        </div>
+      </div>
+    </details>
+  )
+}
 
 export function SettingsPage() {
   const { theme, setTheme } = useTheme()
@@ -122,290 +154,248 @@ export function SettingsPage() {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: 'easeOut' }}
-      className="max-w-4xl pb-4"
+      className="pb-4"
     >
-      <div>
+      <div className="mb-9">
         <Badge
           variant="outline"
-          className="mb-3 bg-background/50 text-muted-foreground"
+          className="bg-background/50 text-muted-foreground"
         >
           <Settings2 />
           系统
         </Badge>
-        <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
           设置
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-          管理界面主题、高德地图 Key、本地数据与 Supabase 存储配置。
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+          管理界面主题、高德地图 Key、本地数据与 Supabase 连接配置。
         </p>
       </div>
 
-      <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-4">
-          <Card className="gap-0 overflow-hidden py-0">
-            <CardHeader className="border-b bg-muted/20 px-5 py-4">
-              <CardTitle className="text-sm">外观</CardTitle>
-              <CardDescription className="text-xs">
-                主题会立即生效，并保存在当前浏览器中。
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-5">
-              <div
-                role="radiogroup"
-                aria-label="界面主题"
-                className="grid gap-3 sm:grid-cols-2"
-              >
-                {themeOptions.map((option) => {
-                  const Icon = option.icon
-                  const isActive = theme === option.value
+      <div className="mt-8 border-y border-border/70">
+        <SettingRow
+          icon={Sun}
+          title="界面主题"
+          description="浅色 / 深色，立即生效"
+          badge={
+            <Badge variant="outline" className="h-5 shrink-0 px-2 text-[10px]">
+              {theme === 'dark' ? '深色' : '浅色'}
+            </Badge>
+          }
+        >
+          <div
+            role="radiogroup"
+            aria-label="界面主题"
+            className="inline-flex flex-wrap gap-1 rounded-xl border bg-muted/20 p-1"
+          >
+            {themeOptions.map((option) => {
+              const Icon = option.icon
+              const isActive = theme === option.value
 
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={isActive}
-                      onClick={() => setTheme(option.value)}
-                      className={cn(
-                        'group relative flex items-start gap-3 rounded-xl border p-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
-                        isActive
-                          ? 'border-foreground/30 bg-foreground/5'
-                          : 'border-border hover:bg-muted/40',
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          'flex size-10 shrink-0 items-center justify-center rounded-lg border',
-                          option.value === 'light'
-                            ? 'border-black/10 bg-white text-neutral-950'
-                            : 'border-white/15 bg-neutral-950 text-white',
-                        )}
-                      >
-                        <Icon className="size-4" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium">
-                          {option.label}
-                        </span>
-                        <span className="mt-0.5 block text-[11px] leading-5 text-muted-foreground">
-                          {option.description}
-                        </span>
-                      </span>
-                      {isActive ? (
-                        <Check className="mt-0.5 size-4 shrink-0" />
-                      ) : null}
-                    </button>
-                  )
-                })}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="gap-0 overflow-hidden py-0">
-            <CardHeader className="border-b bg-muted/20 px-5 py-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <CardTitle className="text-sm">地图服务</CardTitle>
-                  <CardDescription className="text-xs">
-                    配置高德 JS API Key 与安全密钥，供打卡地图使用。
-                  </CardDescription>
-                </div>
-                <Badge
-                  variant={amapConfigured ? 'default' : 'outline'}
-                  className="h-5 px-2 text-[10px]"
-                >
-                  {amapConfigured ? '已配置' : '未配置'}
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4 p-5">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1.5">
-                  <span className="text-xs font-medium">Web端(JS API) Key</span>
-                  <Input
-                    value={amapKey}
-                    onChange={(event) => setAmapKey(event.target.value)}
-                    placeholder="请填写自行申请的高德 Key"
-                    autoComplete="off"
-                  />
-                </label>
-                <label className="space-y-1.5">
-                  <span className="text-xs font-medium">安全密钥 jsCode</span>
-                  <Input
-                    value={amapSecurityCode}
-                    onChange={(event) => setAmapSecurityCode(event.target.value)}
-                    placeholder="请填写对应的安全密钥"
-                    autoComplete="off"
-                  />
-                </label>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button type="button" size="sm" onClick={handleSaveAmap}>
-                  <Save />
-                  保存配置
-                </Button>
-                {amapConfig.key || amapConfig.securityCode ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={handleClearAmap}
-                  >
-                    <Trash2 />
-                    清除
-                  </Button>
-                ) : null}
-              </div>
-              {amapError ? (
-                <p className="text-xs text-destructive">{amapError}</p>
-              ) : null}
-              <p className="flex items-start gap-1.5 text-[11px] leading-5 text-muted-foreground">
-                <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
-                <span>
-                  凭据仅保存在当前浏览器且以明文传给高德 SDK。若地图显示空白，通常是
-                  Key 类型选错、jsCode 与 Key 不匹配，或未把当前域名加入白名单——本地访问填
-                  localhost，线上部署填你的站点域名。公开部署应改用服务端代理转发，避免 Key 被滥用。
-                </span>
-              </p>
-              <p className="text-[11px] text-muted-foreground">
-                申请入口：
-                <a
-                  href="https://console.amap.com/dev/key/app"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="ml-1 inline-flex items-center gap-0.5 underline underline-offset-2"
-                >
-                  高德开放平台控制台 <ExternalLink className="size-3" />
-                </a>
-                ，创建应用后添加 Key，服务平台选择「Web端(JS API)」，同时获取安全密钥。
-              </p>
-              <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                <MapPinned className="size-3.5 shrink-0" />
-                配置保存后，打卡地图会自动重新加载。
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="gap-0 overflow-hidden py-0">
-            <CardHeader className="border-b bg-muted/20 px-5 py-4">
-              <CardTitle className="text-sm">数据与存储</CardTitle>
-              <CardDescription className="text-xs">
-                管理 Supabase 连接信息与保存在浏览器中的本地数据。
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="divide-y p-0">
-              <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 items-start gap-3">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-foreground/5">
-                    <Database className="size-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium">Supabase 存储</p>
-                    <p className="mt-1 truncate text-[11px] text-muted-foreground">
-                      {config.url || '尚未配置连接地址'}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <Badge
-                    variant={configured ? 'default' : 'outline'}
-                    className="h-5 px-2 text-[10px]"
-                  >
-                    {configured ? '已配置' : '未配置'}
-                  </Badge>
-                  <Button asChild variant="outline" size="sm">
-                    <Link to="/storage">管理</Link>
-                  </Button>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 items-start gap-3">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-foreground/5">
-                    <HardDrive className="size-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium">浏览器本地数据</p>
-                    <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-                      包含 Supabase 配置、账号凭据与主题偏好。
-                    </p>
-                  </div>
-                </div>
-                <Button
+              return (
+                <button
+                  key={option.value}
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleResetLocalData}
-                  className="shrink-0 text-muted-foreground hover:text-foreground"
+                  role="radio"
+                  aria-checked={isActive}
+                  onClick={() => setTheme(option.value)}
+                  className={cn(
+                    'flex items-center gap-2 rounded-lg px-4 py-2 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                    isActive
+                      ? 'bg-background font-medium shadow-sm ring-1 ring-border'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
                 >
-                  <Trash />
-                  清除
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+                  <Icon className="size-3.5 shrink-0" />
+                  <span>{option.label}</span>
+                  <span className="hidden text-[11px] text-muted-foreground sm:inline">
+                    {option.description}
+                  </span>
+                  {isActive ? <Check className="size-3.5" /> : null}
+                </button>
+              )
+            })}
+          </div>
+        </SettingRow>
 
-        <div className="space-y-4">
-          <Card className="gap-0 overflow-hidden py-0">
-            <CardHeader className="border-b px-5 py-4">
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <Settings2 className="size-4" />
-                关于
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 p-5 text-xs">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-muted-foreground">版本</span>
-                <span className="font-mono">0.0.0</span>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-muted-foreground">技术栈</span>
-                <span className="text-right">React 19 · Vite 8</span>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-muted-foreground">样式</span>
-                <span className="text-right">Tailwind CSS 4</span>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-muted-foreground">数据存储</span>
-                <span className="text-right">Supabase（可选）</span>
-              </div>
+        <SettingRow
+          icon={MapPinned}
+          title="高德地图"
+          description="JS API Key 与安全密钥，供打卡地图使用"
+          badge={
+            <Badge
+              variant={amapConfigured ? 'default' : 'outline'}
+              className="h-5 shrink-0 px-2 text-[10px]"
+            >
+              {amapConfigured ? '已配置' : '未配置'}
+            </Badge>
+          }
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1.5">
+              <span className="text-xs font-medium">Web端(JS API) Key</span>
+              <Input
+                value={amapKey}
+                onChange={(event) => setAmapKey(event.target.value)}
+                placeholder="请填写自行申请的高德 Key"
+                autoComplete="off"
+              />
+            </label>
+            <label className="space-y-1.5">
+              <span className="text-xs font-medium">安全密钥 jsCode</span>
+              <Input
+                value={amapSecurityCode}
+                onChange={(event) => setAmapSecurityCode(event.target.value)}
+                placeholder="请填写对应的安全密钥"
+                autoComplete="off"
+              />
+            </label>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button type="button" size="sm" onClick={handleSaveAmap}>
+              <Save />
+              保存配置
+            </Button>
+            {amapConfig.key || amapConfig.securityCode ? (
               <Button
-                asChild
-                variant="outline"
+                type="button"
                 size="sm"
-                className="mt-1 w-full justify-between"
+                variant="ghost"
+                onClick={handleClearAmap}
               >
-                <a
-                  href="https://github.com/matsu-na/maker-space"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  GitHub 仓库
-                  <ArrowUpRight />
-                </a>
+                <Trash2 />
+                清除
               </Button>
-            </CardContent>
-          </Card>
+            ) : null}
+          </div>
+          {amapError ? (
+            <p className="mt-3 text-xs text-destructive">{amapError}</p>
+          ) : null}
+          <div className="mt-5 space-y-2 rounded-xl border border-dashed bg-muted/20 p-4 text-[11px] leading-5 text-muted-foreground">
+            <p className="flex items-start gap-1.5">
+              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+              <span>
+                凭据仅保存在当前浏览器且以明文传给高德 SDK。若地图显示空白，通常是
+                Key 类型选错、jsCode 与 Key 不匹配，或未把当前域名加入白名单——本地访问填
+                localhost，线上部署填你的站点域名。公开部署应改用服务端代理转发，避免 Key 被滥用。
+              </span>
+            </p>
+            <p>
+              申请入口：
+              <a
+                href="https://console.amap.com/dev/key/app"
+                target="_blank"
+                rel="noreferrer"
+                className="ml-1 inline-flex items-center gap-0.5 underline underline-offset-2"
+              >
+                高德开放平台控制台 <ExternalLink className="size-3" />
+              </a>
+              ，创建应用后添加 Key，服务平台选择「Web端(JS API)」，同时获取安全密钥。
+            </p>
+            <p className="flex items-center gap-1.5">
+              <MapPinned className="size-3.5 shrink-0" />
+              配置保存后，打卡地图会自动重新加载。
+            </p>
+          </div>
+        </SettingRow>
 
-          <Card className="gap-0 overflow-hidden py-0">
-            <CardHeader className="border-b px-5 py-4">
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <ShieldCheck className="size-4" />
-                本地优先
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 p-5 text-xs leading-5 text-muted-foreground">
-              <p>
-                Supabase 地址、密钥与账号，以及高德 Key 与安全密钥，都只保存在当前浏览器，不会上传到其他服务器。
-              </p>
-              <p>
-                请使用 anon public key；service_role key 会绕过行级安全策略，不应出现在浏览器中。
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+        <SettingRow
+          icon={Database}
+          title="Supabase 存储"
+          description={config.url || '尚未配置连接地址'}
+          badge={
+            <Badge
+              variant={configured ? 'default' : 'outline'}
+              className="h-5 shrink-0 px-2 text-[10px]"
+            >
+              {configured ? '已配置' : '未配置'}
+            </Badge>
+          }
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">
+              连接信息与数据表在独立页面管理。
+            </p>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/storage">
+                打开存储页
+                <ArrowUpRight />
+              </Link>
+            </Button>
+          </div>
+        </SettingRow>
+
+        <SettingRow
+          icon={HardDrive}
+          title="浏览器本地数据"
+          description="Supabase 配置与主题偏好"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">
+              清除后需要重新配置主题、连接配置与高德 Key。
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleResetLocalData}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <Trash />
+              清除
+            </Button>
+          </div>
+        </SettingRow>
+
+        <SettingRow
+          icon={Settings2}
+          title="关于"
+          description="版本与技术栈"
+        >
+          <dl className="divide-y border-y text-xs">
+            {[
+              ['版本', '0.0.0'],
+              ['技术栈', 'React 19 · Vite 8'],
+              ['样式', 'Tailwind CSS 4'],
+              ['数据存储', 'Supabase（可选）'],
+            ].map(([label, value]) => (
+              <div key={label} className="flex items-center justify-between gap-3 py-2">
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="text-right">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="mt-3 w-full justify-between sm:w-auto"
+          >
+            <a
+              href="https://github.com/matsu-na/maker-space"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GitHub 仓库
+              <ArrowUpRight />
+            </a>
+          </Button>
+        </SettingRow>
+
+        <SettingRow
+          icon={ShieldCheck}
+          title="本地优先"
+          description="凭据只保存在当前浏览器"
+        >
+          <div className="space-y-2 text-xs leading-5 text-muted-foreground">
+            <p>
+              Supabase 地址与密钥，以及高德 Key 与安全密钥，都只保存在当前浏览器，不会上传到其他服务器。
+            </p>
+            <p>
+              请使用 anon public key；service_role key 会绕过行级安全策略，不应出现在浏览器中。
+            </p>
+          </div>
+        </SettingRow>
       </div>
     </motion.div>
   )

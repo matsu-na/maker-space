@@ -3,9 +3,6 @@ export const SUPABASE_CONFIG_STORAGE_KEY = 'maker-space-supabase-config'
 export type SupabaseConfig = {
   url: string
   anonKey: string
-  email: string
-  password: string
-  rememberPassword: boolean
   updatedAt: string | null
 }
 
@@ -15,9 +12,6 @@ export function emptySupabaseConfig(): SupabaseConfig {
   return {
     url: '',
     anonKey: '',
-    email: '',
-    password: '',
-    rememberPassword: true,
     updatedAt: null,
   }
 }
@@ -39,9 +33,6 @@ export function loadSupabaseConfig(): SupabaseConfig {
     return {
       url: typeof parsed.url === 'string' ? parsed.url : '',
       anonKey: typeof parsed.anonKey === 'string' ? parsed.anonKey : '',
-      email: typeof parsed.email === 'string' ? parsed.email : '',
-      password: typeof parsed.password === 'string' ? parsed.password : '',
-      rememberPassword: parsed.rememberPassword !== false,
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : null,
     }
   } catch {
@@ -57,22 +48,14 @@ export function saveSupabaseConfig(input: SupabaseConfigInput): SupabaseConfig {
   }
 
   const next: SupabaseConfig = {
-    ...input,
     url: normalizeSupabaseUrl(input.url),
     anonKey,
-    email: input.email.trim(),
     updatedAt: new Date().toISOString(),
-  }
-
-  // Password is only persisted when the user explicitly allows it.
-  const stored: SupabaseConfig = {
-    ...next,
-    password: next.rememberPassword ? next.password : '',
   }
 
   window.localStorage.setItem(
     SUPABASE_CONFIG_STORAGE_KEY,
-    JSON.stringify(stored),
+    JSON.stringify(next),
   )
 
   window.dispatchEvent(new Event('maker-space:supabase-config-changed'))

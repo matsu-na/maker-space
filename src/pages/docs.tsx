@@ -400,7 +400,7 @@ export function DocsPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1260px]">
+    <div className="w-full">
       <div className="mb-8">
         <Button
           asChild
@@ -419,8 +419,8 @@ export function DocsPage() {
         className={cn(
           'grid justify-center gap-10',
           tocItems.length > 0 && content
-            ? 'xl:grid-cols-[minmax(0,1000px)_minmax(0,220px)]'
-            : 'xl:grid-cols-[minmax(0,1000px)]',
+            ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,220px)]'
+            : 'xl:grid-cols-[minmax(0,1fr)]',
         )}
       >
         <div className="min-w-0">

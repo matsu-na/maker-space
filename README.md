@@ -48,7 +48,7 @@ src/
 ├── components/
 │   ├── checkin-map.tsx       # 高德地图卡片（Key 配置在设置页）
 │   ├── layout/
-│   │   ├── app-layout.tsx    # 左右结构、页面标题、页面过渡与移动端抽屉
+│   │   ├── app-layout.tsx    # 左右结构、页面过渡与移动端抽屉
 │   │   └── app-sidebar.tsx   # 侧边栏（可折叠）、导航与主题切换
 │   ├── tools/                # 工具箱组件（文本/编码/开发/生成）
 │   │   ├── tool-card.tsx     # 工具卡片与输出框等共用 UI
@@ -86,7 +86,7 @@ src/
 
 ## 布局
 
-界面不设独立顶栏：左侧为桌面端侧边栏，右侧为内容区；小屏幕下侧边栏改为抽屉。内容区顶部以图标 + 标题作为页面引导，文章详情页（`/docs/:docId`）例外，不显示这一行，正文直接从页面顶部开始。
+界面不设独立顶栏，也不显示全局页面标题：左侧为桌面端侧边栏，右侧为内容区；小屏幕下侧边栏改为抽屉，内容区顶部仅保留菜单按钮与主题切换。
 
 侧边栏顶部为 Maker Space 品牌区（含折叠按钮，移动端抽屉为关闭按钮），底部放本地提示与主题切换按钮；打卡图是独立的二级页面，通过导航进入。侧边栏展开宽 256px、折叠宽 64px（仅显示图标，悬停显示名称），导航选中项带左侧指示条。折叠状态保存在 `localStorage` 的 `maker-space-sidebar-collapsed` 中。
 
@@ -164,67 +164,24 @@ npx shadcn@latest add dialog
 
 1. 打开[高德开放平台控制台](https://console.amap.com/dev/key/app)，创建应用。
 2. 添加 Key，服务平台选择 **Web端(JS API)**，同时获取对应的**安全密钥 jsCode**。
-3. 在**设置**页的「地图服务」卡片填入 Key 与 jsCode 并保存；凭据只保存在当前浏览器（`maker-space-amap-config`），不会上传。打卡地图卡片右上角也提供了跳转设置的入口。
+3. 在**设置**页展开「高德地图」条目，填入 Key 与 jsCode 并保存；凭据只保存在当前浏览器（`maker-space-amap-config`），不会上传。打卡地图卡片右上角也提供了跳转设置的入口。
 
 地图按[高德官方 React 接入指引](https://lbs.amap.com/api/javascript-api-v2/guide/abc/amap-react)使用 `@amap/amap-jsapi-loader` 加载 JS API 2.0，Loader 会等待 AMap 命名空间完整就绪后再创建地图；切换 Key 时先 `reset()` 再重新加载。地图默认定位到最近一次打卡位置，点击热力图中已打卡的日期（格子高亮）即可切换到当天的坐标并弹出该次打卡信息，点「查看最近一次」复位。
 
 安全提醒：凭据以明文传给高德 SDK。个人使用请在高德控制台为 Key 配置 Referer 域名白名单；公开部署应改用服务端代理转发（官方文档推荐），避免 Key 被盗用。境内打卡坐标会从 WGS-84 转换为 GCJ-02 后落点，境外坐标原样显示。
 
-使用前先在 Supabase SQL Editor 中创建表：
-
-```sql
-create table fuck_timer
-(
-  id          bigint generated always as identity primary key,
-  recorded_at timestamp with time zone default now() not null,
-  location    text                                   not null,
-  latitude    double precision                       not null,
-  longitude   double precision                       not null
-);
-
-grant select, insert on public.fuck_timer to anon;
-```
-
-`grant` 不能省略：SQL 新建的表默认不授予 anon 角色任何权限，缺少它会在连接测试时得到 `permission denied`。
-
-若启用了行级安全（RLS），需要为 anon 角色开放读取与插入：
-
-```sql
-alter table fuck_timer enable row level security;
-
-create policy "anon read check-ins" on fuck_timer
-  for select to anon using (true);
-
-create policy "anon insert check-ins" on fuck_timer
-  for insert to anon with check (true);
-```
-
-> 以上是便于个人使用的宽松策略：任何持有 anon key 的人都能读写表中数据。若部署到公开站点，请改为按用户鉴权的策略，避免泄露位置数据。
+使用前需要在 Supabase SQL Editor 中建表并授权。完整 SQL、RLS 策略与安全说明见文档页「Supabase 存储说明」（`/docs/Supabase 存储说明`）。
 
 ## 设置
 
-`/settings` 可以：
+`/settings` 采用逐条折叠列表（无卡片）：
 
 - 切换浅色与深色主题，偏好保存在本机。
-- 查看 Supabase 配置状态并跳转到配置页。
-- 清除所有以 `maker-space-` 开头的浏览器本地数据。
+- 配置高德地图 Key 与安全密钥，查看 Supabase 状态并跳转到配置页。
+- 查看版本信息，清除所有以 `maker-space-` 开头的浏览器本地数据。
 
 ## Supabase 存储
 
-访问 `/storage` 可以配置 Supabase 项目：
+访问 `/storage` 只做两件事：保存项目的 Project URL 与 Publishable key（或旧版 anon key），以及测试连接。页面不再收集邮箱与密码等数据账号信息。
 
-1. 在 Supabase 控制台的 **Project Settings → API Keys**（或项目 **Connect** 面板）复制 Project URL 与 Publishable key；旧项目的 anon public key 同样可用。
-2. 可选填写数据账号（邮箱与密码），用于验证登录权限。
-3. 保存配置后，页面会写入浏览器 `localStorage`，键名为 `maker-space-supabase-config`。
-4. 点击「测试连接」会请求 Supabase REST 接口；填写账号时会额外验证一次登录。
-
-业务代码中可以直接读取本机配置：
-
-```ts
-import { createSupabaseClient } from '@/lib/supabase'
-
-const supabase = createSupabaseClient()
-const { data, error } = await supabase.from('your_table').select()
-```
-
-> **安全提示**：配置只保存在当前浏览器，密码为明文存储。请使用 Publishable key（或旧版 anon key），绝不要填入 secret key 或 service_role key，也不要在公共设备上保存密码。若关闭「在本设备保存邮箱与密码」，密码不会写入 localStorage。
+配置写入浏览器 `localStorage` 的 `maker-space-supabase-config`，刷新后仍会保留；点击「清除」可删除。获取 key 的方式、安全提示、建表 SQL 与代码用法统一整理在文档页「Supabase 存储说明」（`/docs/Supabase 存储说明`）。

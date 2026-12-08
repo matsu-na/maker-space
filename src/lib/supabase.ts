@@ -27,7 +27,6 @@ export function createSupabaseClient(
 
 export type SupabaseTestResult = {
   message: string
-  accountVerified: boolean
 }
 
 /** 探测服务是否可达。/auth/v1/health 同样需要 key，必须一起传。 */
@@ -146,42 +145,7 @@ export async function testSupabaseConnection(
   }
 
   await probeHealth(url, anonKey)
-  const apiKeyMessage = await probeApiKey(url, anonKey)
+  const message = await probeApiKey(url, anonKey)
 
-  const email = input.email.trim()
-
-  if (!email && !input.password) {
-    return {
-      message: apiKeyMessage,
-      accountVerified: false,
-    }
-  }
-
-  if (!email || !input.password) {
-    throw new Error('若要验证账号，请同时填写邮箱和密码')
-  }
-
-  const client = createSupabaseClient(input)
-
-  let signInError: Error | null = null
-  try {
-    const { error } = await client.auth.signInWithPassword({
-      email,
-      password: input.password,
-    })
-    signInError = error
-  } catch {
-    throw new Error('账号验证失败：无法连接 Supabase，请检查网络连接')
-  }
-
-  if (signInError) {
-    throw new Error(`账号验证失败：${signInError.message}`)
-  }
-
-  await client.auth.signOut()
-
-  return {
-    message: `${apiKeyMessage} 账号也已验证。`,
-    accountVerified: true,
-  }
+  return { message }
 }

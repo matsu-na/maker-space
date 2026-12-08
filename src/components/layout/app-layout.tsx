@@ -63,8 +63,6 @@ export function AppLayout() {
   )
 
   const meta = findPageMeta(location.pathname)
-  const PageIcon = meta.icon
-  const isDocDetail = location.pathname.startsWith('/docs/')
 
   const toggleSidebar = () => {
     setSidebarCollapsed((current) => {
@@ -130,38 +128,20 @@ export function AppLayout() {
           <div className="absolute top-[-280px] left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-foreground/[0.045] blur-3xl" />
         </div>
 
-        <div
-          className={cn(
-            'mx-auto w-full',
-            isDocDetail ? 'max-w-[1440px]' : 'max-w-6xl',
-          )}
-        >
-          {!isDocDetail && (
-            <div className="mb-8 flex items-center gap-3">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => setMobileOpen(true)}
-                aria-label="打开菜单"
-                className="-ml-1 lg:hidden"
-              >
-                <Menu />
-              </Button>
-
-              <PageIcon
-                className="size-5 shrink-0 text-muted-foreground"
-                aria-hidden
-              />
-              <h1 className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight">
-                {meta.title}
-              </h1>
-
-              <div className="lg:hidden">
-                <ThemeToggle />
-              </div>
-            </div>
-          )}
+        <div className="mx-auto w-full">
+          <div className="mb-4 flex items-center justify-between lg:hidden">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setMobileOpen(true)}
+              aria-label="打开菜单"
+              className="-ml-1"
+            >
+              <Menu />
+            </Button>
+            <ThemeToggle />
+          </div>
 
           <AnimatePresence mode="wait" initial={false}>
             <motion.div

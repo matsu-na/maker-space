@@ -81,10 +81,6 @@ function LocalOverview({
   config: SupabaseConfig
   configured: boolean
 }) {
-  const credentialsSaved = Boolean(
-    config.email && config.password && config.rememberPassword,
-  )
-
   return (
     <div className="relative mx-auto w-full max-w-[520px]">
       <div className="absolute -inset-5 rounded-[2.5rem] bg-gradient-to-br from-foreground/10 via-foreground/5 to-transparent opacity-70 blur-3xl" />
@@ -141,21 +137,6 @@ function LocalOverview({
                     configured ? 'bg-foreground' : 'bg-muted-foreground/40',
                   )}
                 />
-              </div>
-
-              <div className="flex items-center gap-3 py-3">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground/5">
-                  <KeyRound className="size-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">账号凭据</p>
-                  <p className="mt-0.5 text-[10px] text-muted-foreground">
-                    仅用于 Supabase 登录
-                  </p>
-                </div>
-                <span className="shrink-0 text-[10px] text-muted-foreground">
-                  {credentialsSaved ? '已保存在本机' : '未保存'}
-                </span>
               </div>
 
               <div className="flex items-center gap-3 py-3">
