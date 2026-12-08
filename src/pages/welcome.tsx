@@ -82,7 +82,7 @@ function LocalOverview({
   configured: boolean
 }) {
   return (
-    <div className="relative mx-auto w-full max-w-[520px]">
+    <div className="relative w-full">
       <div className="absolute -inset-5 rounded-[2.5rem] bg-gradient-to-br from-foreground/10 via-foreground/5 to-transparent opacity-70 blur-3xl" />
 
       <div className="relative overflow-hidden rounded-[2rem] border bg-card/90 shadow-2xl shadow-black/5 backdrop-blur-xl dark:shadow-black/40">
@@ -200,7 +200,6 @@ export function WelcomePage() {
           variants={stagger}
           initial="hidden"
           animate="visible"
-          className="max-w-2xl"
         >
           <motion.div variants={fadeUp}>
             <Badge
@@ -224,7 +223,7 @@ export function WelcomePage() {
 
           <motion.p
             variants={fadeUp}
-            className="mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8"
+            className="mt-6 text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8"
           >
             配置 Supabase 数据存储、切换黑白主题。账号与密钥只保存在当前浏览器，
             不经过其他服务器。
@@ -283,7 +282,7 @@ export function WelcomePage() {
         transition={{ duration: 0.5, ease: 'easeOut' }}
         className="mt-20 sm:mt-24"
       >
-        <div className="max-w-2xl">
+        <div>
           <Badge
             variant="outline"
             className="mb-4 bg-background/50 text-muted-foreground"

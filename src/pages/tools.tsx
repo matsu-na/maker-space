@@ -5,7 +5,10 @@ import { Link } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { toolPath, tools, type ToolInfo } from '@/lib/tool-registry'
+import { toolsByKey, toolPath, type ToolInfo } from '@/lib/tool-registry'
+
+const idvPredictor = toolsByKey.get('idv-predict')
+const listedTools: ToolInfo[] = idvPredictor ? [idvPredictor] : []
 
 function matchesTool(tool: ToolInfo, terms: string[]) {
   const haystack = [tool.title, tool.description, ...tool.tags]
@@ -20,8 +23,8 @@ export function ToolsPage() {
 
   const visible = useMemo(() => {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
-    if (terms.length === 0) return tools
-    return tools.filter((tool) => matchesTool(tool, terms))
+    if (terms.length === 0) return listedTools
+    return listedTools.filter((tool) => matchesTool(tool, terms))
   }, [query])
 
   useEffect(() => {
@@ -42,7 +45,7 @@ export function ToolsPage() {
   }, [])
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground/80 uppercase">
@@ -50,12 +53,12 @@ export function ToolsPage() {
           </p>
           <h1 className="mt-1.5 text-2xl font-semibold tracking-tight">工具箱</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            本地运行的小工具，数据不会离开你的浏览器。
+            本地计算与云端历史查询的小工具，配置只保存在浏览器。
           </p>
         </div>
         <Badge variant="outline" className="gap-1.5 rounded-full px-3 py-1">
           <span className="size-1.5 rounded-full bg-foreground" />
-          {tools.length} 个工具
+          {listedTools.length} 个工具
         </Badge>
       </div>
 
@@ -97,9 +100,7 @@ export function ToolsPage() {
           </div>
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          {query
-            ? `找到 ${visible.length} 个结果`
-            : '点击任意卡片，进入工具页面'}
+          {query ? `找到 ${visible.length} 个结果` : '点击任意卡片，进入工具页面'}
         </p>
       </div>
 
@@ -150,7 +151,7 @@ export function ToolsPage() {
           </span>
           <p className="mt-4 text-sm font-medium">没有找到匹配的工具</p>
           <p className="mt-1.5 text-xs text-muted-foreground">
-            换个关键词试试，比如「编码」「时间」或「JSON」。
+            换个关键词试试，比如「第五人格」「预测」或「数据」。
           </p>
           <Button
             type="button"

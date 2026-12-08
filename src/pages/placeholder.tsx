@@ -37,7 +37,7 @@ export function PlaceholderPage({
       </Badge>
 
       <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
-      <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
+      <p className="mt-3 text-sm leading-6 text-muted-foreground">
         {description}
       </p>
 
@@ -50,7 +50,7 @@ export function PlaceholderPage({
         </Button>
       </div>
 
-      <div className="mt-10 w-full max-w-sm rounded-2xl border border-dashed bg-card/40 p-4 text-left">
+      <div className="mt-10 w-full rounded-2xl border border-dashed bg-card/40 p-4 text-left">
         <p className="text-xs font-medium">下一步</p>
         <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
           在 <code className="rounded bg-muted px-1.5 py-0.5">src/pages</code>{' '}

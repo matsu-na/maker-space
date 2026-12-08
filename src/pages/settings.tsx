@@ -167,7 +167,7 @@ export function SettingsPage() {
         <h1 className="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
           设置
         </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
           管理界面主题、高德地图 Key、本地数据与 Supabase 连接配置。
         </p>
       </div>

@@ -50,11 +50,12 @@ src/
 │   ├── layout/
 │   │   ├── app-layout.tsx    # 左右结构、页面过渡与移动端抽屉
 │   │   └── app-sidebar.tsx   # 侧边栏（可折叠）、导航与主题切换
-│   ├── tools/                # 工具箱组件（文本/编码/开发/生成）
+│   ├── tools/                # 工具箱组件
 │   │   ├── tool-card.tsx     # 工具卡片与输出框等共用 UI
 │   │   ├── text-tools.tsx    # 文本统计、命名转换、文本去重
 │   │   ├── data-tools.tsx    # Base64、URL、JSON、时间戳、哈希
-│   │   └── generator-tools.tsx # 随机密码、UUID、颜色转换
+│   │   ├── generator-tools.tsx # 随机密码、UUID、颜色转换
+│   │   └── idv-predictor.tsx # 第五人格排位预测（读取 Supabase 历史对局）
 │   ├── ui/                   # shadcn/ui 基础组件
 │   └── theme-toggle.tsx      # 明暗主题切换
 ├── hooks/
@@ -63,6 +64,8 @@ src/
 │   ├── supabase.ts           # Supabase 客户端与连接测试
 │   ├── supabase-config.ts    # 本机配置读写与变更通知
 │   ├── checkin.ts            # 打卡记录读取与定位封装
+│   ├── idv-data.ts           # 第五人格三张表的读取与写入
+│   ├── idv-predict.ts        # 禁位/地图的分层回退概率模型
 │   ├── amap-config.ts        # 高德 Key / 安全密钥的本机配置
 │   ├── coords.ts             # WGS-84 转 GCJ-02 坐标转换
 │   ├── errors.ts             # 统一错误信息提取
@@ -77,7 +80,9 @@ src/
 │   └── placeholder.tsx       # 404 占位页
 ├── docs/                     # 内置 Markdown 文档（自动发现）
 │   ├── 使用说明.md
-│   └── Markdown 示例.md
+│   ├── Markdown 示例.md
+│   ├── Supabase 存储说明.md
+│   └── 第五人格数据表.md
 ├── App.tsx                   # 路由配置
 ├── docs-meta.d.ts            # virtual:docs-meta 虚拟模块类型声明
 ├── index.css                 # Tailwind、主题变量与 Markdown 正文样式
@@ -133,14 +138,13 @@ npx shadcn@latest add dialog
 
 ## 工具箱
 
-`/tools` 提供 11 个本地运行的小工具，分为文本、编码、开发、生成四类，支持按分类筛选：
+`/tools` 是工具列表页，支持名称/描述/标签多词搜索（`/` 聚焦）。工具统一在 `src/lib/tool-registry.ts` 注册，每个工具都有独立详情页 `/tools/:toolKey`；列表页展示已加入的工具卡片。工具页采用懒加载，不进入主包。
 
-- **文本**：文本统计（字符、词、行、字节）、命名风格转换、按行去重。
-- **编码**：Base64 与 URL 编解码（支持 UTF-8 中文）。
-- **开发**：JSON 格式化与压缩、时间戳互转、SHA-1/256/384/512 哈希计算。
-- **生成**：随机密码（加密安全随机数）、UUID v4、HEX/RGB 颜色转换。
+当前可用工具：
 
-所有计算都在浏览器内完成，不会上传任何数据。哈希功能依赖 Web Crypto API，需通过 HTTPS 或 localhost 访问。工具页采用懒加载，不进入主包。
+- **第五人格排位预测**（`/tools/idv-predict`）：选择监管禁位（第三个可选）和地图（必选），从 Supabase 历史对局推算各监管者出现的概率，展示匹配层级、命中记录，并可补录对局结果。数据表、RLS 策略与算法说明见文档页「第五人格数据表」。该工具需要先在 `/storage` 配置 Supabase；配置只保存在当前浏览器。
+
+其余文本、编码、开发、生成类工具仍保留在注册表中，可直接通过对应的 `/tools/:toolKey` 访问。
 
 ## 文档
 

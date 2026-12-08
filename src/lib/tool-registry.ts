@@ -12,6 +12,7 @@ import {
   LockKeyhole,
   Palette,
   ShieldCheck,
+  Swords,
 } from 'lucide-react'
 
 import {
@@ -21,6 +22,7 @@ import {
   TimestampTool,
   UrlTool,
 } from '@/components/tools/data-tools'
+import { IdvPredictorTool } from '@/components/tools/idv-predictor'
 import {
   ColorTool,
   PasswordTool,
@@ -129,6 +131,14 @@ export const tools: ToolInfo[] = [
     icon: Palette,
     tags: ['生成', '设计'],
     component: ColorTool,
+  },
+  {
+    key: 'idv-predict',
+    title: '第五人格排位预测',
+    description: '按监管禁位与地图，从历史对局推算监管者概率',
+    icon: Swords,
+    tags: ['第五人格', '预测', '数据'],
+    component: IdvPredictorTool,
   },
 ]
 

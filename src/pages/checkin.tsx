@@ -219,7 +219,7 @@ export function CheckInPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <p className="max-w-xl text-sm leading-6 text-muted-foreground">
+        <p className="text-sm leading-6 text-muted-foreground">
           只读查看打卡数据：热力图展示最近 {WEEKS} 周的打卡日期，同一天只算一次。
           数据读取自你自己的 Supabase 项目。
         </p>

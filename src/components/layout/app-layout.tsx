@@ -126,7 +126,7 @@ export function AppLayout() {
         />
       </aside>
 
-      <main className="relative min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <main className="relative min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-[100px] lg:py-8">
         <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] overflow-hidden">
           <div className="absolute top-[-280px] left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-foreground/[0.045] blur-3xl" />
         </div>

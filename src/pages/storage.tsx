@@ -198,7 +198,7 @@ export function StoragePage() {
         <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
           Supabase 存储
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
           保存项目的连接信息，测试是否可用。连接信息只保存在当前浏览器。
         </p>
       </div>
