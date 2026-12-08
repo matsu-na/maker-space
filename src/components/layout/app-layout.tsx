@@ -174,11 +174,6 @@ export function AppLayout() {
               {outlet}
             </motion.div>
           </AnimatePresence>
-
-          <footer className="mt-16 flex flex-col gap-2 border-t pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-            <p>由 React、Vite 与 Tailwind CSS 驱动</p>
-            <p>Maker Space · 2026</p>
-          </footer>
         </div>
       </main>
 

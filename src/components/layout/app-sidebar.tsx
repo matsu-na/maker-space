@@ -4,7 +4,6 @@ import {
   BookOpen,
   CalendarCheck,
   Database,
-  HardDrive,
   Home,
   PanelLeftClose,
   PanelLeftOpen,
@@ -212,21 +211,6 @@ export function AppSidebar({
           collapsed ? 'px-2' : 'px-3',
         )}
       >
-        {collapsed ? (
-          <div
-            title="配置与凭据仅保存在本机"
-            className="flex h-9 items-center justify-center rounded-lg border border-dashed bg-background/40 text-muted-foreground"
-          >
-            <HardDrive className="size-3.5 shrink-0" />
-            <span className="sr-only">配置与凭据仅保存在本机</span>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2 rounded-xl border border-dashed bg-background/40 px-3 py-2.5 text-[11px] text-muted-foreground">
-            <HardDrive className="size-3.5 shrink-0" />
-            配置与凭据仅保存在本机
-          </div>
-        )}
-
         {!onClose && (
           <div
             className={cn(
