@@ -31,6 +31,12 @@ const ToolsPage = lazy(() =>
   })),
 )
 
+const ToolDetailPage = lazy(() =>
+  import('@/pages/tool-detail').then((module) => ({
+    default: module.ToolDetailPage,
+  })),
+)
+
 function PageLoading() {
   return (
     <div className="flex min-h-[40vh] items-center justify-center">
@@ -65,6 +71,14 @@ function App() {
           element={
             <Suspense fallback={<PageLoading />}>
               <ToolsPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="tools/:toolKey"
+          element={
+            <Suspense fallback={<PageLoading />}>
+              <ToolDetailPage />
             </Suspense>
           }
         />

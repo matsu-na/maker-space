@@ -41,6 +41,9 @@ function findPageMeta(pathname: string) {
   const docsMeta = pageMeta['/docs']
   if (docsMeta && pathname.startsWith('/docs/')) return docsMeta
 
+  const toolsMeta = pageMeta['/tools']
+  if (toolsMeta && pathname.startsWith('/tools/')) return toolsMeta
+
   return fallbackMeta
 }
 

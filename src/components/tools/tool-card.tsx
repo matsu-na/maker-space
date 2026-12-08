@@ -1,10 +1,28 @@
 import type { LucideIcon } from 'lucide-react'
 import { Check, Copy } from 'lucide-react'
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+
+const ToolCardContext = createContext({ showHeader: true })
+
+/** 独立工具页使用：隐藏工具内部卡片的标题栏，避免与页面标题重复。 */
+export function ToolCardPage({ children }: { children: ReactNode }) {
+  return (
+    <ToolCardContext.Provider value={{ showHeader: false }}>
+      {children}
+    </ToolCardContext.Provider>
+  )
+}
 
 export function ToolCard({
   icon: Icon,
@@ -19,25 +37,32 @@ export function ToolCard({
   children: ReactNode
   className?: string
 }) {
+  const { showHeader } = useContext(ToolCardContext)
+
   return (
     <section
       className={cn(
         'flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm',
+        !showHeader && 'border-0 bg-transparent shadow-none',
         className,
       )}
     >
-      <header className="flex items-center gap-3 border-b bg-muted/30 px-5 py-4">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background">
-          <Icon className="size-4" />
-        </span>
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {description}
-          </p>
-        </div>
-      </header>
-      <div className="flex flex-1 flex-col p-5">{children}</div>
+      {showHeader && (
+        <header className="flex items-center gap-3 border-b bg-muted/30 px-5 py-4">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background">
+            <Icon className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
+            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+              {description}
+            </p>
+          </div>
+        </header>
+      )}
+      <div className={cn('flex flex-1 flex-col', showHeader ? 'p-5' : 'p-0')}>
+        {children}
+      </div>
     </section>
   )
 }

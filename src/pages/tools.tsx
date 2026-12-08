@@ -1,152 +1,171 @@
-import { FileType2, Link2, Shuffle, Type } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { ArrowUpRight, Search, SearchX, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router'
 
-import {
-  Base64Tool,
-  HashTool,
-  JsonTool,
-  TimestampTool,
-  UrlTool,
-} from '@/components/tools/data-tools'
-import {
-  ColorTool,
-  PasswordTool,
-  UuidTool,
-} from '@/components/tools/generator-tools'
-import {
-  CaseConvertTool,
-  DedupeTool,
-  TextStatsTool,
-} from '@/components/tools/text-tools'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { toolPath, tools, type ToolInfo } from '@/lib/tool-registry'
 
-type Category = {
-  id: string
-  label: string
-  icon: typeof Type
-  tools: {
-    key: string
-    node: ReactNode
-  }[]
+function matchesTool(tool: ToolInfo, terms: string[]) {
+  const haystack = [tool.title, tool.description, ...tool.tags]
+    .join(' ')
+    .toLowerCase()
+  return terms.every((term) => haystack.includes(term))
 }
 
-const categories: Category[] = [
-  {
-    id: 'text',
-    label: '文本',
-    icon: Type,
-    tools: [
-      { key: 'stats', node: <TextStatsTool /> },
-      { key: 'case', node: <CaseConvertTool /> },
-      { key: 'dedupe', node: <DedupeTool /> },
-    ],
-  },
-  {
-    id: 'encode',
-    label: '编码',
-    icon: FileType2,
-    tools: [
-      { key: 'base64', node: <Base64Tool /> },
-      { key: 'url', node: <UrlTool /> },
-    ],
-  },
-  {
-    id: 'dev',
-    label: '开发',
-    icon: Link2,
-    tools: [
-      { key: 'json', node: <JsonTool /> },
-      { key: 'timestamp', node: <TimestampTool /> },
-      { key: 'hash', node: <HashTool /> },
-    ],
-  },
-  {
-    id: 'generate',
-    label: '生成',
-    icon: Shuffle,
-    tools: [
-      { key: 'password', node: <PasswordTool /> },
-      { key: 'uuid', node: <UuidTool /> },
-      { key: 'color', node: <ColorTool /> },
-    ],
-  },
-]
-
 export function ToolsPage() {
-  const [active, setActive] = useState<string>('all')
-  const visible =
-    active === 'all'
-      ? categories
-      : categories.filter((category) => category.id === active)
+  const [query, setQuery] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
+
+  const visible = useMemo(() => {
+    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    if (terms.length === 0) return tools
+    return tools.filter((tool) => matchesTool(tool, terms))
+  }, [query])
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      const isTyping =
+        target?.isContentEditable ||
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA'
+
+      if (isTyping || event.key !== '/') return
+      event.preventDefault()
+      searchRef.current?.focus()
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto w-full max-w-6xl">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-muted-foreground">
-            本地运行，数据不会离开你的浏览器。
+          <p className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground/80 uppercase">
+            Utilities
+          </p>
+          <h1 className="mt-1.5 text-2xl font-semibold tracking-tight">工具箱</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            本地运行的小工具，数据不会离开你的浏览器。
           </p>
         </div>
         <Badge variant="outline" className="gap-1.5 rounded-full px-3 py-1">
           <span className="size-1.5 rounded-full bg-foreground" />
-          11 个工具
+          {tools.length} 个工具
         </Badge>
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setActive('all')}
-          className={
-            active === 'all'
-              ? 'rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground'
-              : 'rounded-lg border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground'
-          }
-        >
-          全部
-        </button>
-        {categories.map((category) => {
-          const Icon = category.icon
-          const isActive = active === category.id
-
-          return (
-            <button
-              key={category.id}
-              type="button"
-              onClick={() => setActive(category.id)}
-              className={
-                isActive
-                  ? 'inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground'
-                  : 'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground'
+      <div className="mt-7">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            ref={searchRef}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                setQuery('')
+                event.currentTarget.blur()
               }
-            >
-              <Icon className="size-3.5" />
-              {category.label}
-            </button>
-          )
-        })}
+            }}
+            placeholder="搜索工具名称、描述或标签…"
+            aria-label="搜索工具"
+            className="h-11 rounded-xl bg-card pr-24 pl-10 shadow-xs"
+          />
+          <div className="absolute top-1/2 right-3 flex -translate-y-1/2 items-center gap-2">
+            {query ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('')
+                  searchRef.current?.focus()
+                }}
+                aria-label="清空搜索"
+                className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            ) : (
+              <kbd className="rounded-md border bg-muted/60 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                /
+              </kbd>
+            )}
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">
+          {query
+            ? `找到 ${visible.length} 个结果`
+            : '点击任意卡片，进入工具页面'}
+        </p>
       </div>
 
-      <div className="mt-6 space-y-10">
-        {visible.map((category) => (
-          <section key={category.id}>
-            <div className="mb-4 flex items-center gap-3">
-              <h2 className="text-sm font-semibold tracking-tight">
-                {category.label}工具
-              </h2>
-              <span className="h-px flex-1 bg-border" />
-              <span className="text-[11px] text-muted-foreground">
-                {category.tools.length} 个
-              </span>
-            </div>
-            <div className="grid gap-4 xl:grid-cols-2">
-              {category.tools.map((tool) => (
-                <div key={tool.key}>{tool.node}</div>
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
+      {visible.length > 0 ? (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {visible.map((tool) => {
+            const Icon = tool.icon
+
+            return (
+              <Link
+                key={tool.key}
+                to={toolPath(tool.key)}
+                className="group relative flex min-h-[188px] flex-col rounded-2xl border bg-card p-5 shadow-xs outline-none transition-all hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <div className="flex items-start justify-between">
+                  <span className="flex size-11 items-center justify-center rounded-xl border bg-muted/50 transition-colors group-hover:bg-foreground group-hover:text-background">
+                    <Icon className="size-5" />
+                  </span>
+                  <ArrowUpRight className="size-4 text-muted-foreground opacity-0 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
+                </div>
+
+                <h2 className="mt-4 text-sm font-semibold tracking-tight">
+                  {tool.title}
+                </h2>
+                <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-muted-foreground">
+                  {tool.description}
+                </p>
+
+                <div className="mt-auto flex flex-wrap gap-1.5 pt-4">
+                  {tool.tags.map((tag) => (
+                    <Badge
+                      key={tag}
+                      variant="secondary"
+                      className="h-5 rounded-md bg-muted px-2 text-[10px] font-medium text-muted-foreground"
+                    >
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
+              </Link>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="mt-5 flex min-h-[280px] flex-col items-center justify-center rounded-2xl border border-dashed bg-card/40 px-6 text-center">
+          <span className="flex size-12 items-center justify-center rounded-xl border bg-background">
+            <SearchX className="size-5 text-muted-foreground" />
+          </span>
+          <p className="mt-4 text-sm font-medium">没有找到匹配的工具</p>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            换个关键词试试，比如「编码」「时间」或「JSON」。
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-5"
+            onClick={() => {
+              setQuery('')
+              searchRef.current?.focus()
+            }}
+          >
+            清空搜索
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
