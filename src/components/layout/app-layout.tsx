@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { LucideIcon } from 'lucide-react'
 import {
+  BookOpen,
   CalendarCheck,
   Database,
   FileQuestion,
@@ -26,11 +27,22 @@ const pageMeta: Record<string, PageMeta> = {
   '/': { title: '首页', icon: Home },
   '/checkin': { title: '打卡图', icon: CalendarCheck },
   '/tools': { title: '工具箱', icon: Wrench },
+  '/docs': { title: '文档', icon: BookOpen },
   '/storage': { title: 'Supabase 存储', icon: Database },
   '/settings': { title: '设置', icon: Settings2 },
 }
 
 const fallbackMeta: PageMeta = { title: '页面', icon: FileQuestion }
+
+function findPageMeta(pathname: string) {
+  const direct = pageMeta[pathname]
+  if (direct) return direct
+
+  const docsMeta = pageMeta['/docs']
+  if (docsMeta && pathname.startsWith('/docs/')) return docsMeta
+
+  return fallbackMeta
+}
 
 const SIDEBAR_STORAGE_KEY = 'maker-space-sidebar-collapsed'
 
@@ -50,8 +62,9 @@ export function AppLayout() {
     readSidebarCollapsed,
   )
 
-  const meta = pageMeta[location.pathname] ?? fallbackMeta
+  const meta = findPageMeta(location.pathname)
   const PageIcon = meta.icon
+  const isDocDetail = location.pathname.startsWith('/docs/')
 
   const toggleSidebar = () => {
     setSidebarCollapsed((current) => {
@@ -117,31 +130,38 @@ export function AppLayout() {
           <div className="absolute top-[-280px] left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-foreground/[0.045] blur-3xl" />
         </div>
 
-        <div className="mx-auto w-full max-w-6xl">
-          <div className="mb-8 flex items-center gap-3">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => setMobileOpen(true)}
-              aria-label="打开菜单"
-              className="-ml-1 lg:hidden"
-            >
-              <Menu />
-            </Button>
+        <div
+          className={cn(
+            'mx-auto w-full',
+            isDocDetail ? 'max-w-[1440px]' : 'max-w-6xl',
+          )}
+        >
+          {!isDocDetail && (
+            <div className="mb-8 flex items-center gap-3">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setMobileOpen(true)}
+                aria-label="打开菜单"
+                className="-ml-1 lg:hidden"
+              >
+                <Menu />
+              </Button>
 
-            <PageIcon
-              className="size-5 shrink-0 text-muted-foreground"
-              aria-hidden
-            />
-            <h1 className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight">
-              {meta.title}
-            </h1>
+              <PageIcon
+                className="size-5 shrink-0 text-muted-foreground"
+                aria-hidden
+              />
+              <h1 className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight">
+                {meta.title}
+              </h1>
 
-            <div className="lg:hidden">
-              <ThemeToggle />
+              <div className="lg:hidden">
+                <ThemeToggle />
+              </div>
             </div>
-          </div>
+          )}
 
           <AnimatePresence mode="wait" initial={false}>
             <motion.div

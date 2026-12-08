@@ -13,6 +13,12 @@ const CheckInPage = lazy(() =>
   })),
 )
 
+const DocsPage = lazy(() =>
+  import('@/pages/docs').then((module) => ({
+    default: module.DocsPage,
+  })),
+)
+
 const StoragePage = lazy(() =>
   import('@/pages/storage').then((module) => ({
     default: module.StoragePage,
@@ -59,6 +65,22 @@ function App() {
           element={
             <Suspense fallback={<PageLoading />}>
               <ToolsPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="docs"
+          element={
+            <Suspense fallback={<PageLoading />}>
+              <DocsPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="docs/:docId"
+          element={
+            <Suspense fallback={<PageLoading />}>
+              <DocsPage />
             </Suspense>
           }
         />

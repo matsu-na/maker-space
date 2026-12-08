@@ -10,6 +10,7 @@
 - **shadcn/ui** — Button、Badge、Card、Input、Separator 等基础组件
 - **React Router 8** — 嵌套路由与共享 Layout
 - **Motion** — 页面切换与微交互动画
+- **react-markdown + remark-gfm** — 安全渲染 Markdown（含 GFM 表格与任务列表）
 - **Lucide Icons** — 统一的线性图标
 - **Supabase** — 可选的云端数据存储（在页面中配置）
 
@@ -68,19 +69,24 @@ src/
 │   └── utils.ts              # cn() 类名合并工具
 ├── pages/
 │   ├── checkin.tsx           # 打卡图页面（热力图、统计与地图）
+│   ├── docs.tsx              # 文档时间线 / 详情页（md 加载、代码复制、上下篇）
 │   ├── storage.tsx           # Supabase 存储配置页
 │   ├── tools.tsx             # 工具箱页面（分类筛选）
 │   ├── settings.tsx          # 主题、本地数据与存储设置
 │   ├── welcome.tsx           # 首页
 │   └── placeholder.tsx       # 404 占位页
+├── docs/                     # 内置 Markdown 文档（自动发现）
+│   ├── 使用说明.md
+│   └── Markdown 示例.md
 ├── App.tsx                   # 路由配置
-├── index.css                 # Tailwind 与主题变量
+├── docs-meta.d.ts            # virtual:docs-meta 虚拟模块类型声明
+├── index.css                 # Tailwind、主题变量与 Markdown 正文样式
 └── main.tsx                  # 应用入口
 ```
 
 ## 布局
 
-界面不设独立顶栏：左侧为桌面端侧边栏，右侧为内容区；小屏幕下侧边栏改为抽屉。内容区顶部以图标 + 标题作为页面引导。
+界面不设独立顶栏：左侧为桌面端侧边栏，右侧为内容区；小屏幕下侧边栏改为抽屉。内容区顶部以图标 + 标题作为页面引导，文章详情页（`/docs/:docId`）例外，不显示这一行，正文直接从页面顶部开始。
 
 侧边栏顶部为 Maker Space 品牌区（含折叠按钮，移动端抽屉为关闭按钮），底部放本地提示与主题切换按钮；打卡图是独立的二级页面，通过导航进入。侧边栏展开宽 256px、折叠宽 64px（仅显示图标，悬停显示名称），导航选中项带左侧指示条。折叠状态保存在 `localStorage` 的 `maker-space-sidebar-collapsed` 中。
 
@@ -119,6 +125,8 @@ npx shadcn@latest add dialog
 | `/` | 首页 |
 | `/checkin` | 打卡图 |
 | `/tools` | 工具箱 |
+| `/docs` | 文档列表 |
+| `/docs/:docId` | 文章详情 |
 | `/storage` | Supabase 存储配置 |
 | `/settings` | 设置 |
 | `*` | 404 占位 |
@@ -133,6 +141,18 @@ npx shadcn@latest add dialog
 - **生成**：随机密码（加密安全随机数）、UUID v4、HEX/RGB 颜色转换。
 
 所有计算都在浏览器内完成，不会上传任何数据。哈希功能依赖 Web Crypto API，需通过 HTTPS 或 localhost 访问。工具页采用懒加载，不进入主包。
+
+## 文档
+
+`/docs` 先按时间线展示全部文档，点击节点进入 `/docs/:docId` 文章详情。
+
+- **时间线**：内置文档放在 `src/docs/**/*.md`，按日期倒序分组展示。日期来自 frontmatter 的 `date: 2026-12-08`，也支持文件名前缀 `2026-12-08-我的笔记.md`；没有日期的文档归入「未标注日期」。`vite.config.ts` 里的 `docsMetaPlugin` 会在构建时生成 `virtual:docs-meta`，因此无需手工维护目录。
+- **文章详情**：仿 VitePress 文档风格，正文不加卡片边框，宽屏下右侧显示「本页内容」目录；顶部仅保留返回列表，正文直接从 Markdown 标题开始；末尾按时间线顺序显示「上一篇」「下一篇」按钮，首篇/末篇对应按钮为禁用态。
+- **代码复制**：围栏代码块左上角显示语言标签，右上角提供复制按钮，点击复制整段代码，2 秒内显示「已复制」；非安全上下文会降级用 `execCommand` 复制。
+- **渲染能力**：由 `react-markdown` + `remark-gfm` 提供，支持标题、列表、引用、代码块、表格、任务列表与链接；标题带锚点与悬停 `#`，正文样式在 `src/index.css` 的 `.markdown-body` 中统一定义；文档强调色沿用整体黑白配色，浅色为近黑、深色为近白，随主题反转，原始 HTML 默认不执行。
+- **分享定位**：每篇内置文档有独立地址，例如 `/docs/使用说明`，可以直接把地址分享给别人。
+
+文档页采用懒加载，Markdown 渲染依赖不会进入主包。
 
 ## 打卡图
 
