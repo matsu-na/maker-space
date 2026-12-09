@@ -34,7 +34,7 @@ npm run lint     # 运行 Oxlint
 
 ## 部署到 GitHub Pages
 
-仓库已包含 `.github/workflows/deploy.yml`，推送到 `main` 或手动运行 `Deploy GitHub Pages` workflow 即可自动构建并部署。
+仓库已包含 `.github/workflows/deploy.yml`。只有提交信息末尾带版本号（如 `feat: 新增功能 [v0.0.6]`）时才会构建并部署；普通提交推送到 `main` 不会触发构建。手动运行 `Deploy GitHub Pages` workflow 时同样按此规则判断。
 
 - 部署地址：<https://matsu-na.github.io/maker-space/>
 - 生产构建的 Vite `base` 为 `/maker-space/`，本地开发仍使用根路径 `/`。
