@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { pinyin } from 'pinyin-pro'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -45,13 +46,33 @@ function hasSupabaseConfig() {
   return Boolean(config.url.trim() && config.anonKey.trim())
 }
 
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+
+/** 角色名转拼音首字母，如「红夫人」→ HFR；非中文字符原样保留并转大写。 */
+function initialsOf(name: string) {
+  return pinyin(name, { pattern: 'first', toneType: 'none' })
+    .replace(/[^a-z]/gi, '')
+    .toUpperCase()
+}
+
 /** 支持空格分隔的多个关键词，全部命中才显示。 */
 function filterCharacters(list: IdvCharacter[], query: string) {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   if (terms.length === 0) return list
 
   return list.filter((character) => {
-    const haystack = `${character.name} ${character.faction}`.toLowerCase()
+    const fullPinyin = pinyin(character.name, {
+      toneType: 'none',
+      type: 'array',
+    }).join('')
+    const haystack = [
+      character.name,
+      character.faction,
+      initialsOf(character.name),
+      fullPinyin,
+    ]
+      .join(' ')
+      .toLowerCase()
     return terms.every((term) => haystack.includes(term))
   })
 }
@@ -105,6 +126,61 @@ function CharacterSearch({
   )
 }
 
+type InitialFilterProps = {
+  value: string
+  onChange: (value: string) => void
+  available: Set<string>
+  label: string
+}
+
+function InitialFilter({
+  value,
+  onChange,
+  available,
+  label,
+}: InitialFilterProps) {
+  return (
+    <div className="flex flex-wrap items-center gap-1" role="group" aria-label={label}>
+      <button
+        type="button"
+        onClick={() => onChange('')}
+        aria-pressed={!value}
+        className={cn(
+          'h-6 rounded px-1.5 font-mono text-[10px] leading-none transition-colors',
+          !value
+            ? 'bg-primary font-semibold text-primary-foreground'
+            : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+        )}
+      >
+        全部
+      </button>
+      {LETTERS.map((letter) => {
+        const enabled = available.has(letter)
+        const selected = value === letter
+        return (
+          <button
+            key={letter}
+            type="button"
+            disabled={!enabled}
+            onClick={() => onChange(selected ? '' : letter)}
+            aria-pressed={selected}
+            className={cn(
+              'h-6 rounded px-1.5 font-mono text-[10px] leading-none transition-colors',
+              selected
+                ? 'bg-primary font-semibold text-primary-foreground'
+                : enabled
+                  ? 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                  : 'cursor-not-allowed text-muted-foreground/30',
+            )}
+          >
+            {letter}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 export function IdvPredictorTool() {
   const [configured, setConfigured] = useState(hasSupabaseConfig)
   const [reference, setReference] = useState<IdvReferenceData | null>(null)
@@ -112,7 +188,9 @@ export function IdvPredictorTool() {
   const [error, setError] = useState('')
   const [bans, setBans] = useState<Bans>(['', '', ''])
   const [banQuery, setBanQuery] = useState('')
+  const [banLetter, setBanLetter] = useState('')
   const [hunterQuery, setHunterQuery] = useState('')
+  const [hunterLetter, setHunterLetter] = useState('')
   const [mapId, setMapId] = useState('')
   const [result, setResult] = useState<PredictionResult | null>(null)
   const [predicting, setPredicting] = useState(false)
@@ -214,13 +292,29 @@ export function IdvPredictorTool() {
     return hunters.length > 0 ? hunters : characters
   }, [characters])
 
-  const visibleBanOptions = useMemo(
-    () => filterCharacters(banOptions, banQuery),
-    [banOptions, banQuery],
+  const visibleBanOptions = useMemo(() => {
+    const byName = filterCharacters(banOptions, banQuery)
+    return banLetter
+      ? byName.filter((character) => initialsOf(character.name).startsWith(banLetter))
+      : byName
+  }, [banOptions, banQuery, banLetter])
+  const visibleHunterOptions = useMemo(() => {
+    const byName = filterCharacters(hunterOptions, hunterQuery)
+    return hunterLetter
+      ? byName.filter((character) =>
+          initialsOf(character.name).startsWith(hunterLetter),
+        )
+      : byName
+  }, [hunterOptions, hunterQuery, hunterLetter])
+
+  const banLetters = useMemo(
+    () => new Set(banOptions.map((character) => initialsOf(character.name)[0])),
+    [banOptions],
   )
-  const visibleHunterOptions = useMemo(
-    () => filterCharacters(hunterOptions, hunterQuery),
-    [hunterOptions, hunterQuery],
+  const hunterLetters = useMemo(
+    () =>
+      new Set(hunterOptions.map((character) => initialsOf(character.name)[0])),
+    [hunterOptions],
   )
 
   const nameById = useMemo(
@@ -348,7 +442,7 @@ export function IdvPredictorTool() {
                   角色列表
                 </p>
                 <span className="text-[11px] text-muted-foreground">
-                  {banQuery
+                  {banQuery || banLetter
                     ? `找到 ${visibleBanOptions.length} / ${banOptions.length} 个角色`
                     : '点击加入禁用'}
                 </span>
@@ -356,9 +450,17 @@ export function IdvPredictorTool() {
               <CharacterSearch
                 value={banQuery}
                 onChange={setBanQuery}
-                placeholder="搜索角色名…"
+                placeholder="搜索角色名或拼音首字母…"
                 label="搜索可禁用角色"
               />
+              <div className="mt-2">
+                <InitialFilter
+                  value={banLetter}
+                  onChange={setBanLetter}
+                  available={banLetters}
+                  label="按拼音首字母筛选可禁用角色"
+                />
+              </div>
               {banOptions.length === 0 ? (
                 <p className="mt-2 rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
                   暂无角色数据，请先导入角色。
@@ -647,7 +749,7 @@ export function IdvPredictorTool() {
                     实际登场监管者
                   </p>
                   <span className="text-[11px] text-muted-foreground">
-                    {hunterQuery
+                    {hunterQuery || hunterLetter
                       ? `找到 ${visibleHunterOptions.length} / ${hunterOptions.length} 个角色`
                       : hunterId
                         ? '已选中'
@@ -657,9 +759,17 @@ export function IdvPredictorTool() {
                 <CharacterSearch
                   value={hunterQuery}
                   onChange={setHunterQuery}
-                  placeholder="搜索监管者名…"
+                  placeholder="搜索监管者名或拼音首字母…"
                   label="搜索监管者"
                 />
+                <div className="mt-2">
+                  <InitialFilter
+                    value={hunterLetter}
+                    onChange={setHunterLetter}
+                    available={hunterLetters}
+                    label="按拼音首字母筛选监管者"
+                  />
+                </div>
                 {hunterOptions.length === 0 ? (
                   <p className="mt-2 rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
                     暂无监管者数据，请先导入角色。
