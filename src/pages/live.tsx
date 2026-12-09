@@ -15,6 +15,12 @@ import {
 } from 'lucide-react'
 import QRCode from 'qrcode'
 
+import {
+  getWebCodecs,
+  H264_CODEC,
+  type EncoderConfig,
+  type VideoEncoderLike,
+} from '@/lib/live-client'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -28,6 +34,7 @@ import {
   buildWatchUrl,
   fetchLiveInfo,
   liveSocketUrl,
+  type CodecMessage,
   type LiveControlMessage,
   type LiveInfo,
 } from '@/lib/live-client'
@@ -38,11 +45,36 @@ type QualityKey = 'high' | 'medium' | 'low'
 
 const QUALITY: Record<
   QualityKey,
-  { label: string; maxWidth: number; fps: number; jpegQuality: number }
+  {
+    label: string
+    maxWidth: number
+    fps: number
+    jpegQuality: number
+    /** WebCodecs 编码目标码率（bps），每帧关键帧需要更高码率。 */
+    bitrate: number
+  }
 > = {
-  high: { label: '高清', maxWidth: 1920, fps: 30, jpegQuality: 0.85 },
-  medium: { label: '均衡（推荐）', maxWidth: 1440, fps: 30, jpegQuality: 0.78 },
-  low: { label: '省流', maxWidth: 960, fps: 30, jpegQuality: 0.6 },
+  high: {
+    label: '高清',
+    maxWidth: 1920,
+    fps: 30,
+    jpegQuality: 0.85,
+    bitrate: 12_000_000,
+  },
+  medium: {
+    label: '均衡（推荐）',
+    maxWidth: 1440,
+    fps: 30,
+    jpegQuality: 0.78,
+    bitrate: 7_000_000,
+  },
+  low: {
+    label: '省流',
+    maxWidth: 960,
+    fps: 30,
+    jpegQuality: 0.6,
+    bitrate: 3_000_000,
+  },
 }
 
 // 浏览器支持 WebP 编码时优先使用：同等画质下体积更小，局域网内更流畅。
@@ -67,6 +99,7 @@ export function LivePage() {
   const socketRef = useRef<WebSocket | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const timerRef = useRef<number | null>(null)
+  const encoderRef = useRef<VideoEncoderLike | null>(null)
   const statsRef = useRef({ frames: 0, bytes: 0 })
   const manualStopRef = useRef(false)
 
@@ -80,6 +113,7 @@ export function LivePage() {
   const [qr, setQr] = useState<{ url: string; dataUrl: string } | null>(null)
   const [copied, setCopied] = useState(false)
   const [stats, setStats] = useState<{ fps: number; kbps: number } | null>(null)
+  const [encoderLabel, setEncoderLabel] = useState('检测中')
 
   const activeIp = ipOverride.trim() || info?.ips[0] || ''
   const watchUrl = info ? buildWatchUrl(info, activeIp) : ''
@@ -111,6 +145,10 @@ export function LivePage() {
       window.clearTimeout(timerRef.current)
       timerRef.current = null
     }
+    const encoder = encoderRef.current
+    encoderRef.current = null
+    if (encoder && encoder.state === 'configured') encoder.close()
+
     const socket = socketRef.current
     socketRef.current = null
     if (socket && socket.readyState <= WebSocket.OPEN) socket.close()
@@ -224,6 +262,89 @@ export function LivePage() {
       }
 
       const interval = 1000 / preset.fps
+      const webcodecs = getWebCodecs()
+
+      // 尺寸/编码器状态，硬件编码一旦配置就固定尺寸；屏幕共享尺寸变化时自动重建。
+      let width = 0
+      let height = 0
+      let encoder: VideoEncoderLike | null = null
+      let useH264 = false
+      let frameId = 0
+
+      const closeEncoder = () => {
+        if (encoder && encoder.state === 'configured') encoder.close()
+        encoder = null
+        encoderRef.current = null
+      }
+
+      const sendCodecMessage = () => {
+        const message: CodecMessage = useH264
+          ? {
+              type: 'codec',
+              format: 'h264',
+              codec: H264_CODEC,
+              width,
+              height,
+            }
+          : { type: 'codec', format: 'bitmap' }
+        if (socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify(message))
+        }
+        setEncoderLabel(useH264 ? 'H.264 硬件编码' : 'WebP/JPEG 软件编码')
+      }
+
+      // 探测并配置 WebCodecs H.264 编码器；返回是否成功。
+      const configureEncoder = async () => {
+        closeEncoder()
+        useH264 = false
+        if (!webcodecs.VideoEncoder || !webcodecs.VideoFrame || width <= 0) {
+          return false
+        }
+        const config: EncoderConfig = {
+          codec: H264_CODEC,
+          width,
+          height,
+          bitrate: preset.bitrate,
+          framerate: preset.fps,
+          hardwareAcceleration: 'prefer-hardware',
+          latencyMode: 'realtime',
+          avc: { format: 'annexb' },
+        }
+        try {
+          const support = await webcodecs.VideoEncoder.isConfigSupported(config)
+          if (!support.supported || socketRef.current !== socket) return false
+
+          const next = new webcodecs.VideoEncoder({
+            output: (chunk) => {
+              if (
+                socketRef.current !== socket ||
+                socket.readyState !== WebSocket.OPEN
+              ) {
+                return
+              }
+              const bytes = new Uint8Array(chunk.byteLength)
+              chunk.copyTo(bytes)
+              socket.send(bytes)
+              statsRef.current.frames += 1
+              statsRef.current.bytes += bytes.byteLength
+            },
+            error: () => {
+              // 运行时编码失败：降级为图片帧，重新协商观看端。
+              if (socketRef.current !== socket) return
+              closeEncoder()
+              sendCodecMessage()
+            },
+          })
+          next.configure(config)
+          encoder = next
+          encoderRef.current = next
+          useH264 = true
+          return true
+        } catch {
+          closeEncoder()
+          return false
+        }
+      }
 
       const capture = () => {
         if (socketRef.current !== socket) return
@@ -233,36 +354,72 @@ export function LivePage() {
         const sourceHeight = video.videoHeight
         if (sourceWidth > 0 && sourceHeight > 0) {
           const scale = Math.min(1, preset.maxWidth / sourceWidth)
-          const width = Math.max(2, Math.round((sourceWidth * scale) / 2) * 2)
-          const height = Math.max(2, Math.round((sourceHeight * scale) / 2) * 2)
+          const nextWidth = Math.max(2, Math.round((sourceWidth * scale) / 2) * 2)
+          const nextHeight = Math.max(
+            2,
+            Math.round((sourceHeight * scale) / 2) * 2,
+          )
 
-          if (canvas.width !== width || canvas.height !== height) {
+          // 尺寸变化（换显示器/窗口）时重建编码器并重新协商。
+          if (nextWidth !== width || nextHeight !== height) {
+            width = nextWidth
+            height = nextHeight
             canvas.width = width
             canvas.height = height
+            void configureEncoder().then(sendCodecMessage)
           }
           context.drawImage(video, 0, 0, width, height)
 
-          canvas.toBlob(
-            (blob) => {
-              if (
-                blob &&
-                socketRef.current === socket &&
-                socket.readyState === WebSocket.OPEN
-              ) {
-                socket.send(blob)
-                statsRef.current.frames += 1
-                statsRef.current.bytes += blob.size
-              }
-            },
-            FRAME_MIME,
-            preset.jpegQuality,
-          )
+          if (useH264 && encoder && webcodecs.VideoFrame) {
+            const frame = new webcodecs.VideoFrame(canvas, {
+              timestamp: Math.round((frameId * 1_000_000) / preset.fps),
+            })
+            frameId += 1
+            try {
+              // 每帧都是关键帧，观看端可独立解码、随时加入、随意丢帧。
+              encoder.encode(frame, { keyFrame: true })
+            } catch {
+              closeEncoder()
+              sendCodecMessage()
+            } finally {
+              frame.close()
+            }
+          } else {
+            canvas.toBlob(
+              (blob) => {
+                if (
+                  blob &&
+                  socketRef.current === socket &&
+                  socket.readyState === WebSocket.OPEN
+                ) {
+                  socket.send(blob)
+                  statsRef.current.frames += 1
+                  statsRef.current.bytes += blob.size
+                }
+              },
+              FRAME_MIME,
+              preset.jpegQuality,
+            )
+          }
         }
 
         timerRef.current = window.setTimeout(capture, interval)
       }
 
-      capture()
+      // 首帧前完成编码协商：观看端先收到 codec 消息，再收到对应格式的帧。
+      const sourceWidth = video.videoWidth
+      const sourceHeight = video.videoHeight
+      if (sourceWidth > 0 && sourceHeight > 0) {
+        const scale = Math.min(1, preset.maxWidth / sourceWidth)
+        width = Math.max(2, Math.round((sourceWidth * scale) / 2) * 2)
+        height = Math.max(2, Math.round((sourceHeight * scale) / 2) * 2)
+        canvas.width = width
+        canvas.height = height
+      }
+      void configureEncoder().then(() => {
+        if (socketRef.current === socket) sendCodecMessage()
+        capture()
+      })
     }
 
     socket.onmessage = (event) => {
@@ -382,7 +539,7 @@ export function LivePage() {
                   </span>
                   {stats ? (
                     <span className="absolute top-3 right-3 z-10 rounded-md bg-background/85 px-2 py-1 font-mono text-[11px] backdrop-blur-sm">
-                      {stats.fps} fps · {stats.kbps} kbps · {FRAME_MIME === 'image/webp' ? 'WebP' : 'JPEG'}
+                      {stats.fps} fps · {stats.kbps} kbps · {encoderLabel}
                     </span>
                   ) : null}
                 </>

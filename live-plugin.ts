@@ -49,11 +49,14 @@ function resolvePort(server: HttpServer, hostHeader: string | undefined) {
 }
 
 /**
- * 局域网直播中转：主播通过 WebSocket 推送 JPEG 帧，服务端原样转发给所有观看端。
+ * 局域网直播中转：主播通过 WebSocket 推送画面帧，服务端原样转发给所有观看端。
+ * 帧的编码格式由主播开播时下发的 codec 控制消息约定，服务端只负责缓存与转发。
  * 只在本地 dev / preview 服务中生效，静态部署时不存在该服务。
  */
 export function lanLivePlugin() {
   let hostSocket: LiveSocket | null = null
+  // 主播当前的编码协商消息，新加入的观看端需要先收到它才能正确解码。
+  let codecMessage: string | null = null
   const viewers = new Set<LiveSocket>()
 
   const sendControl = (sockets: Iterable<LiveSocket>, message: unknown) => {
@@ -142,7 +145,22 @@ export function lanLivePlugin() {
         notifyHost()
 
         socket.on('message', (data: RawData, isBinary: boolean) => {
-          if (!isBinary || hostSocket !== socket) return
+          if (hostSocket !== socket) return
+
+          if (!isBinary) {
+            // 主播下发的控制消息（如 codec 协商）：缓存并广播，不当作画面帧。
+            const text = data.toString()
+            try {
+              const message = JSON.parse(text) as { type?: string }
+              if (message.type === 'codec') {
+                codecMessage = text
+                sendControl(viewers, message)
+              }
+            } catch {
+              // 忽略格式不对的控制消息。
+            }
+            return
+          }
 
           for (const viewer of viewers) {
             if (viewer.readyState !== WebSocket.OPEN) continue
@@ -152,7 +170,10 @@ export function lanLivePlugin() {
         })
 
         socket.on('close', () => {
-          if (hostSocket === socket) hostSocket = null
+          if (hostSocket === socket) {
+            hostSocket = null
+            codecMessage = null
+          }
           notifyViewers()
           notifyHost()
         })
@@ -163,6 +184,8 @@ export function lanLivePlugin() {
       socket.send(
         JSON.stringify({ type: 'live', active: hostSocket !== null }),
       )
+      // 先同步编码格式，观看端才能正确解读随后的二进制帧。
+      if (codecMessage) socket.send(codecMessage)
       notifyHost()
 
       socket.on('close', () => {

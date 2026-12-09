@@ -9,7 +9,14 @@ import {
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { liveSocketUrl, type LiveControlMessage } from '@/lib/live-client'
+import {
+  getWebCodecs,
+  liveSocketUrl,
+  type CodecMessage,
+  type LiveControlMessage,
+  type VideoDecoderLike,
+  type VideoFrameLike,
+} from '@/lib/live-client'
 import { cn } from '@/lib/utils'
 
 type ScreenWakeLock = { release: () => Promise<void> }
@@ -20,7 +27,7 @@ type NavigatorWithWakeLock = Navigator & {
 export function WatchPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // 只保留最新一帧：网络到达快于绘制时丢弃中间帧，避免延迟累积。
-  const pendingFrameRef = useRef<Blob | null>(null)
+  const pendingFrameRef = useRef<ArrayBuffer | null>(null)
   const rafRef = useRef<number | null>(null)
   const decodeGenerationRef = useRef(0)
   const hasFrameRef = useRef(false)
@@ -39,18 +46,58 @@ export function WatchPage() {
     let disposed = false
     let socket: WebSocket | null = null
     let retryTimer: number | undefined
+    let decoder: VideoDecoderLike | null = null
+    let format: CodecMessage['format'] | null = null
+    let frameId = 0
+    const webcodecs = getWebCodecs()
 
-    const paint = (blob: Blob) => {
+    const context = () =>
+      canvasRef.current?.getContext('2d', {
+        alpha: false,
+        desynchronized: true,
+      }) ?? null
+
+    const markHasFrame = () => {
+      if (!hasFrameRef.current) {
+        hasFrameRef.current = true
+        setHasFrame(true)
+      }
+    }
+
+    // H.264 帧：VideoDecoder 解码后直接绘制 VideoFrame。
+    const drawVideoFrame = (frame: VideoFrameLike) => {
+      if (disposed) {
+        frame.close()
+        return
+      }
+      const canvas = canvasRef.current
+      if (!canvas) {
+        frame.close()
+        return
+      }
+      if (
+        canvas.width !== frame.displayWidth ||
+        canvas.height !== frame.displayHeight
+      ) {
+        canvas.width = frame.displayWidth
+        canvas.height = frame.displayHeight
+      }
+      context()?.drawImage(frame as unknown as CanvasImageSource, 0, 0)
+      frame.close()
+      markHasFrame()
+    }
+
+    // 图片帧（回退）：createImageBitmap 解码，只画最新帧。
+    const paintBitmap = (data: ArrayBuffer) => {
       const generation = ++decodeGenerationRef.current
+      const blob = new Blob([data], { type: 'image/webp' })
 
       void createImageBitmap(blob)
         .then((bitmap) => {
-          // 已有更新帧在解码时丢弃本次结果，保证画面始终是最新的。
           if (disposed || generation !== decodeGenerationRef.current) {
             bitmap.close()
             return
           }
-
           const canvas = canvasRef.current
           if (!canvas) {
             bitmap.close()
@@ -60,35 +107,95 @@ export function WatchPage() {
             canvas.width = bitmap.width
             canvas.height = bitmap.height
           }
-
-          const context = canvas.getContext('2d', {
-            alpha: false,
-            desynchronized: true,
-          })
-          context?.drawImage(bitmap, 0, 0)
+          context()?.drawImage(bitmap, 0, 0)
           bitmap.close()
-
-          if (!hasFrameRef.current) {
-            hasFrameRef.current = true
-            setHasFrame(true)
-          }
+          markHasFrame()
         })
         .catch(() => undefined)
     }
 
+    const closeDecoder = () => {
+      if (decoder && decoder.state === 'configured') decoder.close()
+      decoder = null
+      format = null
+    }
+
+    // 收到主播的编码协商消息后配置对应解码器。
+    const applyCodec = (message: CodecMessage) => {
+      if (message.format === 'bitmap') {
+        closeDecoder()
+        format = 'bitmap'
+        setError(null)
+        return
+      }
+
+      if (!webcodecs.VideoDecoder || !webcodecs.EncodedVideoChunk) {
+        closeDecoder()
+        setError('当前浏览器不支持 H.264 硬解，无法观看直播。')
+        return
+      }
+
+      closeDecoder()
+      try {
+        const next = new webcodecs.VideoDecoder({
+          output: drawVideoFrame,
+          error: () => {
+            if (!disposed) setError('H.264 解码失败，请刷新页面重试。')
+          },
+        })
+        next.configure({
+          codec: message.codec,
+          codedWidth: message.width,
+          codedHeight: message.height,
+          hardwareAcceleration: 'prefer-hardware',
+          optimizeForLatency: true,
+        })
+        decoder = next
+        format = 'h264'
+        setError(null)
+      } catch {
+        closeDecoder()
+        setError('初始化 H.264 解码器失败，请刷新页面重试。')
+      }
+    }
+
+    // rAF 里只处理最新一帧：H.264 每帧关键帧，积压时直接丢弃不影响后续画面。
     const flush = () => {
       rafRef.current = null
-      const blob = pendingFrameRef.current
+      const data = pendingFrameRef.current
       pendingFrameRef.current = null
-      if (blob) paint(blob)
+      if (!data) return
+
+      if (format === 'h264') {
+        if (
+          !decoder ||
+          decoder.state !== 'configured' ||
+          !webcodecs.EncodedVideoChunk ||
+          decoder.decodeQueueSize > 2
+        ) {
+          return
+        }
+        try {
+          const chunk = new webcodecs.EncodedVideoChunk({
+            type: 'key',
+            timestamp: Math.round((frameId * 1_000_000) / 30),
+            data: new Uint8Array(data),
+          })
+          frameId += 1
+          decoder.decode(chunk)
+        } catch {
+          // 忽略损坏或格式不匹配的帧。
+        }
+        return
+      }
+
+      if (format === 'bitmap') paintBitmap(data)
     }
 
     const onFrame = (data: unknown) => {
-      const blob =
-        data instanceof Blob
-          ? data
-          : new Blob([data as ArrayBuffer], { type: 'image/jpeg' })
-      pendingFrameRef.current = blob
+      if (!(data instanceof ArrayBuffer)) return
+      pendingFrameRef.current = data
+      if (!format) return
       if (rafRef.current === null) {
         rafRef.current = window.requestAnimationFrame(flush)
       }
@@ -103,6 +210,8 @@ export function WatchPage() {
       decodeGenerationRef.current += 1
       hasFrameRef.current = false
       setHasFrame(false)
+      closeDecoder()
+      frameId = 0
     }
 
     const open = () => {
@@ -128,6 +237,7 @@ export function WatchPage() {
                 resetFrame()
               }
             }
+            if (message.type === 'codec') applyCodec(message)
             if (message.type === 'error') setError(message.message)
           } catch {
             // 忽略无法解析的控制消息。
@@ -155,6 +265,7 @@ export function WatchPage() {
       disposed = true
       if (retryTimer !== undefined) window.clearTimeout(retryTimer)
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current)
+      closeDecoder()
       socket?.close()
     }
   }, [])
