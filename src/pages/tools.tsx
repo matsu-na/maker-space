@@ -51,8 +51,8 @@ export function ToolsPage() {
           <p className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground/80 uppercase">
             Utilities
           </p>
-          <h1 className="mt-1.5 text-2xl font-semibold tracking-tight">工具箱</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">工具箱</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
             本地计算与云端历史查询的小工具，配置只保存在浏览器。
           </p>
         </div>
@@ -62,7 +62,7 @@ export function ToolsPage() {
         </Badge>
       </div>
 
-      <div className="mt-7">
+      <div className="mt-5">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -99,13 +99,13 @@ export function ToolsPage() {
             )}
           </div>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">
+        <p className="mt-2.5 text-xs text-muted-foreground">
           {query ? `找到 ${visible.length} 个结果` : '点击任意卡片，进入工具页面'}
         </p>
       </div>
 
       {visible.length > 0 ? (
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
           {visible.map((tool) => {
             const Icon = tool.icon
 
@@ -113,28 +113,28 @@ export function ToolsPage() {
               <Link
                 key={tool.key}
                 to={toolPath(tool.key)}
-                className="group relative flex min-h-[188px] flex-col rounded-2xl border bg-card p-5 shadow-xs outline-none transition-all hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-ring"
+                className="group relative flex flex-col rounded-xl border border-border/70 bg-card/70 p-3.5 shadow-xs outline-none transition-all hover:-translate-y-0.5 hover:border-foreground/25 hover:bg-card hover:shadow-lg focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div className="flex items-start justify-between">
-                  <span className="flex size-11 items-center justify-center rounded-xl border bg-muted/50 transition-colors group-hover:bg-foreground group-hover:text-background">
-                    <Icon className="size-5" />
+                  <span className="flex size-9 items-center justify-center rounded-lg border bg-muted/50 transition-colors group-hover:bg-foreground group-hover:text-background">
+                    <Icon className="size-4" />
                   </span>
-                  <ArrowUpRight className="size-4 text-muted-foreground opacity-0 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
+                  <ArrowUpRight className="size-3.5 text-muted-foreground/40 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100 group-hover:text-foreground" />
                 </div>
 
-                <h2 className="mt-4 text-sm font-semibold tracking-tight">
+                <h2 className="mt-2.5 text-sm font-semibold tracking-tight">
                   {tool.title}
                 </h2>
-                <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-muted-foreground">
+                <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
                   {tool.description}
                 </p>
 
-                <div className="mt-auto flex flex-wrap gap-1.5 pt-4">
+                <div className="mt-auto flex flex-wrap gap-1 pt-2.5">
                   {tool.tags.map((tag) => (
                     <Badge
                       key={tag}
                       variant="secondary"
-                      className="h-5 rounded-md bg-muted px-2 text-[10px] font-medium text-muted-foreground"
+                      className="h-5 rounded-md bg-muted px-1.5 text-[10px] font-medium text-muted-foreground"
                     >
                       {tag}
                     </Badge>
@@ -145,11 +145,11 @@ export function ToolsPage() {
           })}
         </div>
       ) : (
-        <div className="mt-5 flex min-h-[280px] flex-col items-center justify-center rounded-2xl border border-dashed bg-card/40 px-6 text-center">
-          <span className="flex size-12 items-center justify-center rounded-xl border bg-background">
+        <div className="mt-4 flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-dashed bg-card/40 p-5 text-center">
+          <span className="flex size-10 items-center justify-center rounded-xl border bg-background">
             <SearchX className="size-5 text-muted-foreground" />
           </span>
-          <p className="mt-4 text-sm font-medium">没有找到匹配的工具</p>
+          <p className="mt-3 text-sm font-medium">没有找到匹配的工具</p>
           <p className="mt-1.5 text-xs text-muted-foreground">
             换个关键词试试，比如「第五人格」「预测」或「数据」。
           </p>
@@ -157,7 +157,7 @@ export function ToolsPage() {
             type="button"
             variant="outline"
             size="sm"
-            className="mt-5"
+            className="mt-4"
             onClick={() => {
               setQuery('')
               searchRef.current?.focus()

@@ -354,7 +354,7 @@ export function SettingsPage() {
         >
           <dl className="divide-y border-y text-xs">
             {[
-              ['版本', '0.0.0'],
+              ['版本', '0.0.4'],
               ['技术栈', 'React 19 · Vite 8'],
               ['样式', 'Tailwind CSS 4'],
               ['数据存储', 'Supabase（可选）'],
