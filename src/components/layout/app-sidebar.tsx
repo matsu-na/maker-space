@@ -7,6 +7,7 @@ import {
   Database,
   PanelLeftClose,
   PanelLeftOpen,
+  Radio,
   Settings2,
   Wrench,
   X,
@@ -29,6 +30,7 @@ const workspaceNav: NavItem[] = [
   { label: '打卡图', to: '/checkin', icon: CalendarCheck },
   { label: '工具箱', to: '/tools', icon: Wrench },
   { label: '文档', to: '/docs', icon: BookOpen },
+  { label: '屏幕直播', to: '/live', icon: Radio },
 ]
 
 const systemNav: NavItem[] = [

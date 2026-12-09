@@ -5,6 +5,8 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+import { lanLivePlugin } from './live-plugin.js'
+
 function listMarkdownFiles(dir: string): string[] {
   if (!existsSync(dir)) return []
 
@@ -59,7 +61,14 @@ function docsMetaPlugin() {
 export default defineConfig(({ command, isPreview }) => ({
   // GitHub Pages 项目站点部署在 /maker-space/ 下；开发服务器仍使用根路径。
   base: command === 'build' || isPreview ? '/maker-space/' : '/',
-  plugins: [react(), tailwindcss(), docsMetaPlugin()],
+  plugins: [react(), tailwindcss(), docsMetaPlugin(), lanLivePlugin()],
+  // 直播需要手机通过局域网 IP 访问本机服务，不能只监听 localhost。
+  server: {
+    host: true,
+  },
+  preview: {
+    host: true,
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

@@ -8,6 +8,7 @@ import {
   Database,
   FileQuestion,
   Menu,
+  Radio,
   Settings2,
   Wrench,
 } from 'lucide-react'
@@ -28,6 +29,8 @@ const pageMeta: Record<string, PageMeta> = {
   '/checkin': { title: '打卡图', icon: CalendarCheck },
   '/tools': { title: '工具箱', icon: Wrench },
   '/docs': { title: '文档', icon: BookOpen },
+  '/live': { title: '屏幕直播', icon: Radio },
+  '/watch': { title: '屏幕直播', icon: Radio },
   '/storage': { title: 'Supabase 存储', icon: Database },
   '/settings': { title: '设置', icon: Settings2 },
 }

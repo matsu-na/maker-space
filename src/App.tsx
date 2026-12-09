@@ -19,6 +19,18 @@ const DocsPage = lazy(() =>
   })),
 )
 
+const LivePage = lazy(() =>
+  import('@/pages/live').then((module) => ({
+    default: module.LivePage,
+  })),
+)
+
+const WatchPage = lazy(() =>
+  import('@/pages/watch').then((module) => ({
+    default: module.WatchPage,
+  })),
+)
+
 const StoragePage = lazy(() =>
   import('@/pages/storage').then((module) => ({
     default: module.StoragePage,
@@ -100,6 +112,14 @@ function App() {
         />
         <Route path="settings" element={<SettingsPage />} />
         <Route
+          path="live"
+          element={
+            <Suspense fallback={<PageLoading />}>
+              <LivePage />
+            </Suspense>
+          }
+        />
+        <Route
           path="*"
           element={
             <PlaceholderPage
@@ -110,6 +130,16 @@ function App() {
           }
         />
       </Route>
+
+      {/* 手机观看页占满整屏，不套用工作台布局。 */}
+      <Route
+        path="watch"
+        element={
+          <Suspense fallback={<PageLoading />}>
+            <WatchPage />
+          </Suspense>
+        }
+      />
     </Routes>
   )
 }

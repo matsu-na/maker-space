@@ -78,6 +78,20 @@
           "type": "external"
         }
       ]
+    },
+    {
+      "title": "设备与投屏",
+      "description": "局域网内的屏幕共享",
+      "icon": "Radio",
+      "pages": [
+        {
+          "title": "屏幕直播",
+          "description": "把整个屏幕投到手机上观看",
+          "icon": "MonitorUp",
+          "url": "/live",
+          "type": "internal"
+        }
+      ]
     }
   ]
 }

@@ -71,10 +71,13 @@ src/
 │   ├── errors.ts             # 统一错误信息提取
 │   ├── navigation.ts         # 导航 JSON 加载、校验与搜索匹配
 │   ├── navigation-icons.ts   # JSON 图标名到 Lucide 图标的映射
+│   ├── live-client.ts        # 直播信息、观看地址与 WebSocket 地址
 │   └── utils.ts              # cn() 类名合并工具
 ├── pages/
 │   ├── checkin.tsx           # 打卡图页面（热力图、统计与地图）
 │   ├── docs.tsx              # 文档时间线 / 详情页（md 加载、代码复制、上下篇）
+│   ├── live.tsx              # 屏幕直播主播页（共享、二维码、画质）
+│   ├── watch.tsx             # 手机观看页（全屏、自动重连）
 │   ├── storage.tsx           # Supabase 存储配置页
 │   ├── tools.tsx             # 工具箱页面（分类筛选）
 │   ├── settings.tsx          # 主题、本地数据与存储设置
@@ -82,6 +85,7 @@ src/
 │   └── placeholder.tsx       # 404 占位页
 ├── docs/                     # 内置 Markdown 文档（自动发现）
 │   ├── 使用说明.md
+│   ├── 局域网直播.md
 │   ├── Markdown 示例.md
 │   ├── Supabase 存储说明.md
 │   └── 第五人格数据表.md
@@ -89,6 +93,7 @@ src/
 ├── docs-meta.d.ts            # virtual:docs-meta 虚拟模块类型声明
 ├── index.css                 # Tailwind、主题变量与 Markdown 正文样式
 └── main.tsx                  # 应用入口
+live-plugin.ts                # Vite 插件：WebSocket 帧中转与局域网信息接口
 public/
 └── navigation.json           # 导航页的分类与页面配置（可独立修改）
 ```
@@ -133,6 +138,8 @@ npx shadcn@latest add dialog
 | --- | --- |
 | `/` | 导航页 |
 | `/checkin` | 打卡图 |
+| `/live` | 屏幕直播（主播端） |
+| `/watch` | 屏幕直播（手机观看端，全屏无侧边栏） |
 | `/tools` | 工具箱 |
 | `/docs` | 文档列表 |
 | `/docs/:docId` | 文章详情 |
@@ -189,6 +196,17 @@ npx shadcn@latest add dialog
 | `pages[].tags` | 可选，额外的搜索关键词 |
 
 可用图标名见 `src/lib/navigation-icons.ts`（如 `LayoutGrid`、`Wrench`、`BookOpen`、`Globe`、`Gamepad2`），未匹配时显示 `Compass`。搜索支持标题、描述、地址、标签、分类名以及中文拼音全拼和首字母；按 `/` 聚焦搜索框，`Esc` 清空并失焦。
+
+## 屏幕直播
+
+`/live` 把整个屏幕实时投到手机上，手机扫描页面上的二维码打开 `/watch` 全屏观看。
+
+- 电脑端用 `getDisplayMedia` 采集屏幕，按设定帧率编码成 JPEG 帧，通过 WebSocket 推送到本地 Vite 服务；服务端把帧广播给所有观看端。不额外启动后端进程。
+- 开发服务器监听所有网卡（`server.host` / `preview.host` 均为 `true`），`/api/live-info` 返回本机局域网 IP、端口和站点 base，用于生成二维码。
+- 页面提供高清 / 流畅 / 省流三档画质（默认 1280px、15 fps），支持多局域网 IP 切换和手动填写 IP，并显示实时观看人数。
+- 观看页断线每 2 秒自动重连，点了画面可切换全屏，并尝试申请屏幕常亮锁。
+- 仅支持画面、不支持声音；同一服务同时只允许一个主播。中转服务只存在于 `npm run dev` / `npm run preview`，静态部署后该页面会提示缺少直播服务。
+- 使用前提：手机与电脑在同一局域网，电脑端通过 `localhost` 或 HTTPS 打开（屏幕共享需要安全上下文）。详细说明见文档页「局域网直播」。
 
 ## 工具箱
 
