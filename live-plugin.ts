@@ -10,7 +10,8 @@ import { WebSocket, WebSocketServer, type RawData } from 'ws'
 
 const LIVE_PATH = '/__live'
 const INFO_PATH = '/api/live-info'
-const MAX_BUFFERED_BYTES = 2 * 1024 * 1024
+// 观看端积压超过约 0.5 秒就丢帧，避免延迟越滚越大。
+const MAX_BUFFERED_BYTES = 512 * 1024
 
 type LiveRole = 'host' | 'viewer'
 type LiveSocket = WebSocket & { liveRole?: LiveRole }

@@ -40,10 +40,19 @@ const QUALITY: Record<
   QualityKey,
   { label: string; maxWidth: number; fps: number; jpegQuality: number }
 > = {
-  high: { label: '高清', maxWidth: 1920, fps: 20, jpegQuality: 0.82 },
-  medium: { label: '流畅（推荐）', maxWidth: 1280, fps: 15, jpegQuality: 0.7 },
-  low: { label: '省流', maxWidth: 960, fps: 10, jpegQuality: 0.55 },
+  high: { label: '高清', maxWidth: 1920, fps: 30, jpegQuality: 0.85 },
+  medium: { label: '均衡（推荐）', maxWidth: 1440, fps: 30, jpegQuality: 0.78 },
+  low: { label: '省流', maxWidth: 960, fps: 30, jpegQuality: 0.6 },
 }
+
+// 浏览器支持 WebP 编码时优先使用：同等画质下体积更小，局域网内更流畅。
+const FRAME_MIME = (() => {
+  const probe = document.createElement('canvas')
+  probe.width = probe.height = 1
+  return probe.toDataURL('image/webp').startsWith('data:image/webp')
+    ? 'image/webp'
+    : 'image/jpeg'
+})()
 
 function describeCaptureError(error: unknown) {
   if (error instanceof DOMException && error.name === 'NotAllowedError') {
@@ -58,6 +67,7 @@ export function LivePage() {
   const socketRef = useRef<WebSocket | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const timerRef = useRef<number | null>(null)
+  const statsRef = useRef({ frames: 0, bytes: 0 })
   const manualStopRef = useRef(false)
 
   const [info, setInfo] = useState<LiveInfo | null>(null)
@@ -69,6 +79,7 @@ export function LivePage() {
   const [ipOverride, setIpOverride] = useState('')
   const [qr, setQr] = useState<{ url: string; dataUrl: string } | null>(null)
   const [copied, setCopied] = useState(false)
+  const [stats, setStats] = useState<{ fps: number; kbps: number } | null>(null)
 
   const activeIp = ipOverride.trim() || info?.ips[0] || ''
   const watchUrl = info ? buildWatchUrl(info, activeIp) : ''
@@ -100,7 +111,6 @@ export function LivePage() {
       window.clearTimeout(timerRef.current)
       timerRef.current = null
     }
-
     const socket = socketRef.current
     socketRef.current = null
     if (socket && socket.readyState <= WebSocket.OPEN) socket.close()
@@ -114,9 +124,24 @@ export function LivePage() {
 
     setStatus('idle')
     setViewers(0)
+    setStats(null)
+    statsRef.current = { frames: 0, bytes: 0 }
   }, [])
 
   useEffect(() => () => stop(), [stop])
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const { frames, bytes } = statsRef.current
+      statsRef.current = { frames: 0, bytes: 0 }
+      setStats(
+        frames > 0
+          ? { fps: frames, kbps: Math.round((bytes * 8) / 1000) }
+          : null,
+      )
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [])
 
   useEffect(() => {
     if (!watchUrl) return
@@ -198,6 +223,8 @@ export function LivePage() {
         return
       }
 
+      const interval = 1000 / preset.fps
+
       const capture = () => {
         if (socketRef.current !== socket) return
         if (socket.readyState !== WebSocket.OPEN) return
@@ -223,14 +250,16 @@ export function LivePage() {
                 socket.readyState === WebSocket.OPEN
               ) {
                 socket.send(blob)
+                statsRef.current.frames += 1
+                statsRef.current.bytes += blob.size
               }
             },
-            'image/jpeg',
+            FRAME_MIME,
             preset.jpegQuality,
           )
         }
 
-        timerRef.current = window.setTimeout(capture, 1000 / preset.fps)
+        timerRef.current = window.setTimeout(capture, interval)
       }
 
       capture()
@@ -240,7 +269,9 @@ export function LivePage() {
       if (typeof event.data !== 'string') return
       try {
         const message = JSON.parse(event.data) as LiveControlMessage
-        if (message.type === 'viewers') setViewers(message.count)
+        if (message.type === 'viewers') {
+          setViewers(message.count)
+        }
         if (message.type === 'error') {
           setError(message.message)
           stop()
@@ -344,10 +375,17 @@ export function LivePage() {
                 </div>
               ) : null}
               {isLive ? (
-                <span className="absolute top-3 left-3 z-10 flex items-center gap-1.5 rounded-md bg-background/85 px-2 py-1 text-[11px] font-medium backdrop-blur-sm">
-                  <Radio className="size-3.5" />
-                  正在直播 · {viewers} 人观看
-                </span>
+                <>
+                  <span className="absolute top-3 left-3 z-10 flex items-center gap-1.5 rounded-md bg-background/85 px-2 py-1 text-[11px] font-medium backdrop-blur-sm">
+                    <Radio className="size-3.5" />
+                    正在直播 · {viewers} 人观看
+                  </span>
+                  {stats ? (
+                    <span className="absolute top-3 right-3 z-10 rounded-md bg-background/85 px-2 py-1 font-mono text-[11px] backdrop-blur-sm">
+                      {stats.fps} fps · {stats.kbps} kbps · {FRAME_MIME === 'image/webp' ? 'WebP' : 'JPEG'}
+                    </span>
+                  ) : null}
+                </>
               ) : null}
             </div>
 

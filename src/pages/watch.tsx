@@ -19,8 +19,15 @@ type NavigatorWithWakeLock = Navigator & {
 
 export function WatchPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  // 只保留最新一帧：网络到达快于绘制时丢弃中间帧，避免延迟累积。
+  const pendingFrameRef = useRef<Blob | null>(null)
+  const rafRef = useRef<number | null>(null)
+  const decodeGenerationRef = useRef(0)
+  const hasFrameRef = useRef(false)
+
   const [connected, setConnected] = useState(false)
-  const [active, setActive] = useState(false)
+  const [hostLive, setHostLive] = useState(false)
+  const [hasFrame, setHasFrame] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
 
@@ -33,31 +40,69 @@ export function WatchPage() {
     let socket: WebSocket | null = null
     let retryTimer: number | undefined
 
-    const drawFrame = (data: unknown) => {
+    const paint = (blob: Blob) => {
+      const generation = ++decodeGenerationRef.current
+
+      void createImageBitmap(blob)
+        .then((bitmap) => {
+          // 已有更新帧在解码时丢弃本次结果，保证画面始终是最新的。
+          if (disposed || generation !== decodeGenerationRef.current) {
+            bitmap.close()
+            return
+          }
+
+          const canvas = canvasRef.current
+          if (!canvas) {
+            bitmap.close()
+            return
+          }
+          if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
+            canvas.width = bitmap.width
+            canvas.height = bitmap.height
+          }
+
+          const context = canvas.getContext('2d', {
+            alpha: false,
+            desynchronized: true,
+          })
+          context?.drawImage(bitmap, 0, 0)
+          bitmap.close()
+
+          if (!hasFrameRef.current) {
+            hasFrameRef.current = true
+            setHasFrame(true)
+          }
+        })
+        .catch(() => undefined)
+    }
+
+    const flush = () => {
+      rafRef.current = null
+      const blob = pendingFrameRef.current
+      pendingFrameRef.current = null
+      if (blob) paint(blob)
+    }
+
+    const onFrame = (data: unknown) => {
       const blob =
         data instanceof Blob
           ? data
           : new Blob([data as ArrayBuffer], { type: 'image/jpeg' })
-      const url = URL.createObjectURL(blob)
-      const image = new Image()
-
-      image.onload = () => {
-        const canvas = canvasRef.current
-        if (canvas) {
-          if (
-            canvas.width !== image.naturalWidth ||
-            canvas.height !== image.naturalHeight
-          ) {
-            canvas.width = image.naturalWidth
-            canvas.height = image.naturalHeight
-          }
-          canvas.getContext('2d')?.drawImage(image, 0, 0)
-          setActive(true)
-        }
-        URL.revokeObjectURL(url)
+      pendingFrameRef.current = blob
+      if (rafRef.current === null) {
+        rafRef.current = window.requestAnimationFrame(flush)
       }
-      image.onerror = () => URL.revokeObjectURL(url)
-      image.src = url
+    }
+
+    const resetFrame = () => {
+      pendingFrameRef.current = null
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current)
+        rafRef.current = null
+      }
+      decodeGenerationRef.current += 1
+      hasFrameRef.current = false
+      setHasFrame(false)
     }
 
     const open = () => {
@@ -77,8 +122,11 @@ export function WatchPage() {
           try {
             const message = JSON.parse(event.data) as LiveControlMessage
             if (message.type === 'live') {
-              setActive(message.active)
-              if (!message.active) setError(null)
+              setHostLive(message.active)
+              if (!message.active) {
+                setError(null)
+                resetFrame()
+              }
             }
             if (message.type === 'error') setError(message.message)
           } catch {
@@ -86,7 +134,7 @@ export function WatchPage() {
           }
           return
         }
-        drawFrame(event.data)
+        onFrame(event.data)
       }
 
       next.onerror = () => {
@@ -95,7 +143,8 @@ export function WatchPage() {
 
       next.onclose = () => {
         setConnected(false)
-        setActive(false)
+        setHostLive(false)
+        resetFrame()
         if (!disposed) retryTimer = window.setTimeout(open, 2000)
       }
     }
@@ -105,6 +154,7 @@ export function WatchPage() {
     return () => {
       disposed = true
       if (retryTimer !== undefined) window.clearTimeout(retryTimer)
+      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current)
       socket?.close()
     }
   }, [])
@@ -143,6 +193,12 @@ export function WatchPage() {
     }
   }
 
+  const waitingText = !connected
+    ? '正在连接直播服务…'
+    : hostLive
+      ? '正在接收画面…'
+      : '等待主播开始共享'
+
   return (
     <div className="min-h-svh bg-background text-foreground">
       <main
@@ -151,19 +207,15 @@ export function WatchPage() {
       >
         <canvas
           ref={canvasRef}
-          className={cn('block h-auto w-full', active ? 'opacity-100' : 'hidden')}
+          className={cn('block h-auto w-full', hasFrame ? 'opacity-100' : 'hidden')}
         />
 
-        {!active ? (
+        {!hasFrame ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
             <div className="flex size-14 items-center justify-center rounded-full border bg-muted/30">
-              <Radio
-                className={cn('size-6', connected && 'animate-pulse')}
-              />
+              <Radio className={cn('size-6', connected && 'animate-pulse')} />
             </div>
-            <p className="text-base font-medium">
-              {connected ? '等待主播开始共享' : '正在连接直播服务…'}
-            </p>
+            <p className="text-base font-medium">{waitingText}</p>
             <p className="max-w-xs text-xs leading-5 text-muted-foreground">
               手机需与电脑在同一局域网。直播开始后，点击画面可切换全屏。
             </p>
@@ -194,7 +246,7 @@ export function WatchPage() {
           </Button>
         </div>
 
-        {error && !active ? (
+        {error && !hasFrame ? (
           <div
             role="alert"
             className="absolute inset-x-4 bottom-16 flex items-start gap-2 rounded-lg border bg-background/95 px-3 py-2.5 text-xs leading-5 backdrop-blur-sm"
