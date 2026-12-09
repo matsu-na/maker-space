@@ -3,176 +3,78 @@
   "description": "常用页面与工具，一页直达。",
   "categories": [
     {
-      "title": "工作台",
-      "description": "站点内的常用页面",
-      "icon": "LayoutGrid",
+      "title": "游戏资料",
+      "description": "FF14 与 Terraria 常用站点",
+      "icon": "Gamepad2",
       "pages": [
         {
-          "title": "打卡图",
-          "description": "打卡热力图、统计与地图",
-          "icon": "CalendarCheck",
-          "url": "/checkin",
-          "type": "internal"
-        },
-        {
-          "title": "工具箱",
-          "description": "文本、编码与开发小工具",
-          "icon": "Wrench",
-          "url": "/tools",
-          "type": "internal"
-        },
-        {
-          "title": "排位预测",
-          "description": "按禁位与地图推算监管者概率",
-          "icon": "Swords",
-          "url": "/tools/idv-predict",
-          "type": "internal"
-        },
-        {
-          "title": "文档",
-          "description": "使用说明与项目笔记",
+          "title": "FF14 灰机 Wiki",
+          "description": "最终幻想14 中文资料与攻略",
           "icon": "BookOpen",
-          "url": "/docs",
-          "type": "internal"
+          "url": "https://ff14.huijiwiki.com/wiki/%E9%A6%96%E9%A1%B5",
+          "type": "external"
         },
         {
-          "title": "存储配置",
-          "description": "连接 Supabase，配置留在本机",
-          "icon": "Database",
-          "url": "/storage",
-          "type": "internal"
-        },
-        {
-          "title": "设置",
-          "description": "主题、地图 Key 与本地数据",
-          "icon": "Settings2",
-          "url": "/settings",
-          "type": "internal"
-        }
-      ]
-    },
-    {
-      "title": "小工具",
-      "description": "本地计算的快捷入口",
-      "icon": "Wrench",
-      "pages": [
-        {
-          "title": "文本统计",
-          "description": "字数、行数与 UTF-8 字节数",
-          "icon": "Hash",
-          "url": "/tools/stats",
-          "type": "internal"
-        },
-        {
-          "title": "命名转换",
-          "description": "驼峰、下划线与短横线互转",
-          "icon": "PenLine",
-          "url": "/tools/case",
-          "type": "internal"
-        },
-        {
-          "title": "Base64 编解码",
-          "description": "支持中文等 UTF-8 字符",
-          "icon": "LockKeyhole",
-          "url": "/tools/base64",
-          "type": "internal"
-        },
-        {
-          "title": "JSON 格式化",
-          "description": "校验、缩进与压缩 JSON",
-          "icon": "Braces",
-          "url": "/tools/json",
-          "type": "internal"
-        },
-        {
-          "title": "时间戳转换",
-          "description": "秒 / 毫秒与日期时间互转",
-          "icon": "Clock3",
-          "url": "/tools/timestamp",
-          "type": "internal"
-        },
-        {
-          "title": "随机密码",
-          "description": "生成高强度随机密码",
-          "icon": "Dices",
-          "url": "/tools/password",
-          "type": "internal"
-        },
-        {
-          "title": "颜色转换",
-          "description": "HEX 与 RGB 互转",
-          "icon": "Palette",
-          "url": "/tools/color",
-          "type": "internal"
-        }
-      ]
-    },
-    {
-      "title": "文档",
-      "description": "可直接打开的文章",
-      "icon": "BookOpen",
-      "pages": [
-        {
-          "title": "使用说明",
-          "description": "项目功能与常见问题",
-          "icon": "FileText",
-          "url": "/docs/使用说明",
-          "type": "internal"
-        },
-        {
-          "title": "Markdown 示例",
-          "description": "标题、表格与代码块的渲染效果",
-          "icon": "FileText",
-          "url": "/docs/Markdown 示例",
-          "type": "internal"
-        },
-        {
-          "title": "Supabase 存储说明",
-          "description": "建表 SQL、安全提示与代码用法",
-          "icon": "Cloud",
-          "url": "/docs/Supabase 存储说明",
-          "type": "internal"
-        },
-        {
-          "title": "第五人格数据表",
-          "description": "历史对局表结构与 RLS 策略",
-          "icon": "Table",
-          "url": "/docs/第五人格数据表",
-          "type": "internal"
-        }
-      ]
-    },
-    {
-      "title": "站外资源",
-      "description": "点击后在新标签页打开",
-      "icon": "Globe",
-      "pages": [
-        {
-          "title": "第五人格官网",
-          "description": "游戏资讯与公告",
+          "title": "Terraria 中文 Wiki",
+          "description": "泰拉瑞亚物品、机制与攻略资料",
           "icon": "Gamepad2",
-          "url": "https://idv.163.com/",
+          "url": "https://terraria.wiki.gg/zh/wiki/Terraria_Wiki",
           "type": "external"
         },
         {
-          "title": "MDN Web Docs",
-          "description": "Web 技术参考文档",
-          "icon": "CodeXml",
-          "url": "https://developer.mozilla.org/zh-CN/",
+          "title": "零的库链站",
+          "description": "FF14 插件与资源索引",
+          "icon": "Link2",
+          "url": "https://wiki.ask0.cc/",
           "type": "external"
         },
         {
-          "title": "GitHub",
-          "description": "代码托管与开源项目",
-          "icon": "Globe",
-          "url": "https://github.com/",
+          "title": "萌新科技研究所",
+          "description": "FF14 ACT 整合与插件安装",
+          "icon": "Gamepad2",
+          "url": "https://act.diemoe.net/",
+          "type": "external"
+        },
+        {
+          "title": "FFXIVQuickLauncher",
+          "description": "FF14 国服社区启动器",
+          "icon": "Rocket",
+          "url": "https://github.com/AtmoOmen/FFXIVQuickLauncher",
+          "type": "external"
+        }
+      ]
+    },
+    {
+      "title": "开发与 AI",
+      "description": "后端、地图与模型服务",
+      "icon": "Sparkles",
+      "pages": [
+        {
+          "title": "Supabase",
+          "description": "开源数据库与后端服务",
+          "icon": "Database",
+          "url": "https://supabase.com/",
           "type": "external"
         },
         {
           "title": "高德开放平台",
-          "description": "申请地图 Key 与查看控制台",
+          "description": "地图服务文档与 Key 申请",
           "icon": "MapPinned",
-          "url": "https://console.amap.com/",
+          "url": "https://lbs.amap.com/",
+          "type": "external"
+        },
+        {
+          "title": "DeepSeek",
+          "description": "AI 对话与模型服务",
+          "icon": "Sparkles",
+          "url": "https://chat.deepseek.com/",
+          "type": "external"
+        },
+        {
+          "title": "智谱开放平台",
+          "description": "GLM 模型 API 与控制台",
+          "icon": "Sparkles",
+          "url": "https://open.bigmodel.cn/",
           "type": "external"
         }
       ]
