@@ -6,12 +6,15 @@ import {
   FileQuestion,
   FileText,
   LoaderCircle,
+  Search,
   TriangleAlert,
+  X,
 } from 'lucide-react'
 import {
   isValidElement,
   type ReactNode,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -22,6 +25,7 @@ import { docsMeta } from 'virtual:docs-meta'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { errorMessage } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 
@@ -103,6 +107,106 @@ function buildToc(source: string) {
     items.push({ level: match[1].length, text, id: slugify(text) })
     return items
   }, [])
+}
+
+/** 文档 id -> 去标记后的正文纯文本，用于全文检索。 */
+type SearchIndex = Map<string, string>
+
+type SearchHit = {
+  doc: DocInfo
+  terms: string[]
+  snippet: string
+  source: 'title' | 'path' | 'content'
+}
+
+function toSearchText(markdown: string) {
+  return markdown
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^`]*`/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/[#>*_~|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function makeSnippet(text: string, terms: string[], radius = 40) {
+  const lower = text.toLowerCase()
+  let index = -1
+  for (const term of terms) {
+    const at = lower.indexOf(term)
+    if (at >= 0 && (index === -1 || at < index)) index = at
+  }
+  if (index < 0) return text.slice(0, radius * 2)
+
+  const start = Math.max(0, index - radius)
+  const end = Math.min(text.length, index + radius * 2)
+  return `${start > 0 ? '…' : ''}${text.slice(start, end)}${
+    end < text.length ? '…' : ''
+  }`
+}
+
+function searchDocs(query: string, index: SearchIndex): SearchHit[] {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (terms.length === 0) return []
+
+  const matchesAll = (text: string) => terms.every((term) => text.includes(term))
+  const hits: SearchHit[] = []
+
+  for (const doc of docs) {
+    const title = doc.title.toLowerCase()
+    const path = doc.path.replace(DOCS_PREFIX, '').toLowerCase()
+    const content = index.get(doc.id) ?? ''
+
+    let hit: Omit<SearchHit, 'doc' | 'terms'> | null = null
+    if (matchesAll(title)) {
+      hit = {
+        snippet: content ? makeSnippet(content, terms) : doc.title,
+        source: 'title',
+      }
+    } else if (matchesAll(path)) {
+      hit = { snippet: path, source: 'path' }
+    } else if (matchesAll(content.toLowerCase())) {
+      hit = { snippet: makeSnippet(content, terms), source: 'content' }
+    }
+
+    if (hit) hits.push({ doc, terms, ...hit })
+  }
+  return hits
+}
+
+function HighlightedText({
+  text,
+  terms,
+}: {
+  text: string
+  terms: string[]
+}) {
+  if (terms.length === 0) return <>{text}</>
+
+  const pattern = terms
+    .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|')
+  const parts = text.split(new RegExp(`(${pattern})`, 'gi'))
+  const termSet = new Set(terms.map((term) => term.toLowerCase()))
+
+  return (
+    <>
+      {parts.map((part, index) =>
+        termSet.has(part.toLowerCase()) ? (
+          <mark
+            key={index}
+            className="rounded-sm bg-[var(--doc-accent-soft)] px-0.5 font-medium text-[var(--doc-accent)]"
+          >
+            {part}
+          </mark>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  )
 }
 
 async function copyText(text: string) {
@@ -244,6 +348,25 @@ function loadDocContent(doc: DocInfo) {
   return pending
 }
 
+// 全文索引按需构建一次，模块级缓存供多次搜索与往返路由复用。
+let searchIndexPromise: Promise<SearchIndex> | null = null
+
+function getSearchIndex(): Promise<SearchIndex> {
+  if (!searchIndexPromise) {
+    searchIndexPromise = Promise.all(
+      docs.map(async (doc) => {
+        try {
+          const raw = await loadDocContent(doc)
+          return [doc.id, toSearchText(stripFrontmatter(raw))] as const
+        } catch {
+          return [doc.id, ''] as const
+        }
+      }),
+    ).then((entries) => new Map(entries))
+  }
+  return searchIndexPromise
+}
+
 function DocNavLink({
   doc,
   label,
@@ -296,6 +419,46 @@ export function DocsPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
+  const [query, setQuery] = useState('')
+  const [searchIndex, setSearchIndex] = useState<SearchIndex | null>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+
+  // 首次输入时按需构建全文索引，之后复用（模块级 promise 缓存）。
+  useEffect(() => {
+    if (!query.trim() || searchIndex) return
+
+    let cancelled = false
+    void getSearchIndex().then((index) => {
+      if (!cancelled) setSearchIndex(index)
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [query, searchIndex])
+
+  // 列表页按 / 聚焦搜索框，与欢迎页保持一致。
+  useEffect(() => {
+    if (!isListView) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      const isTyping =
+        target?.isContentEditable ||
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA'
+      if (isTyping || event.key !== '/') return
+      event.preventDefault()
+      searchRef.current?.focus()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isListView])
+
+  const searchResults = useMemo(
+    () => (query.trim() ? searchDocs(query, searchIndex ?? new Map()) : []),
+    [query, searchIndex],
+  )
+
   useEffect(() => {
     if (!activeDoc) return
 
@@ -341,6 +504,9 @@ export function DocsPage() {
       : null
 
   if (isListView) {
+    const isSearching = Boolean(query.trim())
+    const indexing = isSearching && searchIndex === null
+
     return (
       <div>
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -354,7 +520,86 @@ export function DocsPage() {
           </Badge>
         </div>
 
-        {timelineGroups.length > 0 ? (
+        <div className="relative mt-6">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            ref={searchRef}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                setQuery('')
+                event.currentTarget.blur()
+              }
+            }}
+            placeholder="搜索文档标题或正文内容…"
+            aria-label="搜索文档"
+            className="h-11 rounded-xl bg-card pr-24 pl-10 shadow-xs"
+          />
+          <div className="absolute top-1/2 right-3 flex -translate-y-1/2 items-center gap-2">
+            {query && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('')
+                  searchRef.current?.focus()
+                }}
+                aria-label="清空搜索"
+                className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+            <kbd className="rounded-md border bg-muted/60 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+              /
+            </kbd>
+          </div>
+        </div>
+
+        <p className="mt-3 text-xs text-muted-foreground">
+          {isSearching
+            ? indexing
+              ? '正在建立全文索引…'
+              : `找到 ${searchResults.length} 个结果`
+            : '输入关键词搜索标题与正文，按 / 聚焦搜索'}
+        </p>
+
+        {isSearching ? (
+          searchResults.length > 0 ? (
+            <div className="mt-5 space-y-1">
+              {searchResults.map((hit) => (
+                <Link
+                  key={hit.doc.id}
+                  to={detailPath(hit.doc.id)}
+                  className="group -mx-2 flex items-start gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-accent/60"
+                >
+                  <FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-[var(--doc-accent)]" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">
+                      <HighlightedText text={hit.doc.title} terms={hit.terms} />
+                    </p>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                      <HighlightedText text={hit.snippet} terms={hit.terms} />
+                    </p>
+                  </div>
+                  <span className="mt-0.5 shrink-0 rounded-full border px-2 py-0.5 text-[10px] text-muted-foreground">
+                    {hit.source === 'title'
+                      ? '标题'
+                      : hit.source === 'path'
+                        ? '路径'
+                        : '正文'}
+                  </span>
+                  <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
+                </Link>
+              ))}
+            </div>
+          ) : !indexing ? (
+            <div className="mt-5 flex min-h-[140px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">
+              <FileQuestion className="size-5" />
+              <p>没有找到匹配的文档，换个关键词试试。</p>
+            </div>
+          ) : null
+        ) : timelineGroups.length > 0 ? (
           <div className="mt-8">
             {timelineGroups.map((group, index) => (
               <section
