@@ -136,7 +136,9 @@
 
   body {
     @apply min-h-svh bg-background font-sans text-foreground antialiased;
-    font-feature-settings: 'rlig' 1, 'calt' 1;
+    /* 正文为无衬线（font-sans），数字统一等宽对齐便于纵向比对 */
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'rlig' 1, 'calt' 1, 'tnum' 1;
   }
 
   #root {
