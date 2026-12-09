@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
+import { Link } from 'react-router'
 import {
   Check,
   CircleAlert,
@@ -480,13 +481,23 @@ export function LivePage() {
       {infoError ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border px-3 py-2.5 text-xs leading-5"
+          className="mb-4 flex items-start gap-2 rounded-lg border px-3 py-2.5 text-xs leading-5"
         >
           <CircleAlert className="mt-0.5 size-4 shrink-0" />
-          <div>
+          <div className="space-y-1">
             <p className="font-medium">未检测到直播服务</p>
             <p className="text-muted-foreground">
-              {infoError}。本地运行 npm run dev 后刷新即可使用；静态部署不包含直播服务。
+              {infoError}。直播中转服务仅支持本地部署，需在本地运行 npm run dev 或 npm run preview 后刷新页面使用；静态部署（如 GitHub Pages）不包含该服务。
+            </p>
+            <p className="text-muted-foreground">
+              详情请阅读
+              <Link
+                to="/docs/局域网直播"
+                className="mx-1 font-medium text-foreground underline underline-offset-2 hover:text-primary"
+              >
+                局域网直播文档
+              </Link>
+              。
             </p>
           </div>
         </div>
