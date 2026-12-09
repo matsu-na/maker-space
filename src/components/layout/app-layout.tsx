@@ -4,9 +4,9 @@ import type { LucideIcon } from 'lucide-react'
 import {
   BookOpen,
   CalendarCheck,
+  Compass,
   Database,
   FileQuestion,
-  Home,
   Menu,
   Settings2,
   Wrench,
@@ -24,7 +24,7 @@ type PageMeta = {
 }
 
 const pageMeta: Record<string, PageMeta> = {
-  '/': { title: '首页', icon: Home },
+  '/': { title: '导航', icon: Compass },
   '/checkin': { title: '打卡图', icon: CalendarCheck },
   '/tools': { title: '工具箱', icon: Wrench },
   '/docs': { title: '文档', icon: BookOpen },

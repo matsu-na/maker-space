@@ -1,6 +1,6 @@
 # Maker Space
 
-一个本地优先的黑白风格 React 工作台，内置首页、Supabase 存储配置与设置页面。
+一个本地优先的黑白风格 React 工作台，内置 JSON 驱动的导航页、Supabase 存储配置与设置页面。
 
 ## 技术栈
 
@@ -69,6 +69,8 @@ src/
 │   ├── amap-config.ts        # 高德 Key / 安全密钥的本机配置
 │   ├── coords.ts             # WGS-84 转 GCJ-02 坐标转换
 │   ├── errors.ts             # 统一错误信息提取
+│   ├── navigation.ts         # 导航 JSON 加载、校验与搜索匹配
+│   ├── navigation-icons.ts   # JSON 图标名到 Lucide 图标的映射
 │   └── utils.ts              # cn() 类名合并工具
 ├── pages/
 │   ├── checkin.tsx           # 打卡图页面（热力图、统计与地图）
@@ -76,7 +78,7 @@ src/
 │   ├── storage.tsx           # Supabase 存储配置页
 │   ├── tools.tsx             # 工具箱页面（分类筛选）
 │   ├── settings.tsx          # 主题、本地数据与存储设置
-│   ├── welcome.tsx           # 首页
+│   ├── welcome.tsx           # 导航页（JSON 配置 + 搜索）
 │   └── placeholder.tsx       # 404 占位页
 ├── docs/                     # 内置 Markdown 文档（自动发现）
 │   ├── 使用说明.md
@@ -87,6 +89,8 @@ src/
 ├── docs-meta.d.ts            # virtual:docs-meta 虚拟模块类型声明
 ├── index.css                 # Tailwind、主题变量与 Markdown 正文样式
 └── main.tsx                  # 应用入口
+public/
+└── navigation.json           # 导航页的分类与页面配置（可独立修改）
 ```
 
 ## 布局
@@ -103,7 +107,7 @@ src/
 <Route path="about" element={<AboutPage />} />
 ```
 
-页面会自动套用 `AppLayout`，并带有切换动画。若需要新的导航项，请修改 `src/components/layout/app-sidebar.tsx` 中的 `workspaceNav` 或 `systemNav`，同时更新 `app-layout.tsx` 里的 `pageMeta`。
+页面会自动套用 `AppLayout`，并带有切换动画。若需要新的侧边栏导航项，请修改 `src/components/layout/app-sidebar.tsx` 中的 `workspaceNav` 或 `systemNav`，同时更新 `app-layout.tsx` 里的 `pageMeta`。若只需要在首页导航页展示入口，直接在 `public/navigation.json` 的对应分类下追加一条页面配置即可。
 
 ## 添加 shadcn/ui 组件
 
@@ -127,7 +131,7 @@ npx shadcn@latest add dialog
 
 | 路径 | 页面 |
 | --- | --- |
-| `/` | 首页 |
+| `/` | 导航页 |
 | `/checkin` | 打卡图 |
 | `/tools` | 工具箱 |
 | `/docs` | 文档列表 |
@@ -135,6 +139,56 @@ npx shadcn@latest add dialog
 | `/storage` | Supabase 存储配置 |
 | `/settings` | 设置 |
 | `*` | 404 占位 |
+
+## 导航页
+
+`/` 是导航页，分类与页面全部来自 `public/navigation.json`，按分类展示紧凑小卡片（图标 + 标题 + 描述）。开发时修改 JSON 后刷新即可生效；静态部署时只需重新上传/构建该文件，无需改动代码。配置文件路径通过 `import.meta.env.BASE_URL` 拼接，兼容 GitHub Pages 子路径。
+
+```json
+{
+  "title": "导航",
+  "description": "常用页面与工具，一页直达。",
+  "categories": [
+    {
+      "title": "工作台",
+      "description": "站点内的常用页面",
+      "icon": "LayoutGrid",
+      "pages": [
+        {
+          "title": "打卡图",
+          "description": "打卡热力图、统计与地图",
+          "icon": "CalendarCheck",
+          "url": "/checkin",
+          "type": "internal"
+        },
+        {
+          "title": "MDN Web Docs",
+          "description": "Web 技术参考文档",
+          "icon": "Globe",
+          "url": "https://developer.mozilla.org/zh-CN/",
+          "type": "external"
+        }
+      ]
+    }
+  ]
+}
+```
+
+字段说明：
+
+| 字段 | 说明 |
+| --- | --- |
+| `title` / `description` | 导航页标题与说明 |
+| `categories[].title` / `description` | 分类名称与说明 |
+| `categories[].icon` | 分类图标名 |
+| `pages[].title` / `description` | 卡片标题与描述，描述为空时显示地址 |
+| `pages[].icon` | 卡片图标名 |
+| `pages[].url` | 站内路径（如 `/tools`）或完整站外地址 |
+| `pages[].type` | `internal` 站内跳转 / `external` 站外跳转；省略时按地址是否以 `http(s)://` 开头自动判断 |
+| `pages[].newTab` | 可选；默认站内当前页打开、站外新标签页打开 |
+| `pages[].tags` | 可选，额外的搜索关键词 |
+
+可用图标名见 `src/lib/navigation-icons.ts`（如 `LayoutGrid`、`Wrench`、`BookOpen`、`Globe`、`Gamepad2`），未匹配时显示 `Compass`。搜索支持标题、描述、地址、标签、分类名以及中文拼音全拼和首字母；按 `/` 聚焦搜索框，`Esc` 清空并失焦。
 
 ## 工具箱
 

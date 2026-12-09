@@ -3,8 +3,8 @@ import {
   Blocks,
   BookOpen,
   CalendarCheck,
+  Compass,
   Database,
-  Home,
   PanelLeftClose,
   PanelLeftOpen,
   Settings2,
@@ -25,7 +25,7 @@ type NavItem = {
 }
 
 const workspaceNav: NavItem[] = [
-  { label: '首页', to: '/', icon: Home, end: true },
+  { label: '导航', to: '/', icon: Compass, end: true },
   { label: '打卡图', to: '/checkin', icon: CalendarCheck },
   { label: '工具箱', to: '/tools', icon: Wrench },
   { label: '文档', to: '/docs', icon: BookOpen },
