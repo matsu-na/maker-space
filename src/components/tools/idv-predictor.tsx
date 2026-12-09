@@ -5,18 +5,22 @@ import {
   LoaderCircle,
   RefreshCw,
   ScrollText,
+  Search,
   Swords,
   TriangleAlert,
+  X,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   insertIdvRecord,
   loadIdvBanRecords,
   loadIdvReferenceData,
+  type IdvCharacter,
   type IdvReferenceData,
 } from '@/lib/idv-data'
 import { isHunter, predict, type PredictionResult } from '@/lib/idv-predict'
@@ -41,12 +45,74 @@ function hasSupabaseConfig() {
   return Boolean(config.url.trim() && config.anonKey.trim())
 }
 
+/** 支持空格分隔的多个关键词，全部命中才显示。 */
+function filterCharacters(list: IdvCharacter[], query: string) {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (terms.length === 0) return list
+
+  return list.filter((character) => {
+    const haystack = `${character.name} ${character.faction}`.toLowerCase()
+    return terms.every((term) => haystack.includes(term))
+  })
+}
+
+type CharacterSearchProps = {
+  value: string
+  onChange: (value: string) => void
+  placeholder: string
+  label: string
+}
+
+function CharacterSearch({
+  value,
+  onChange,
+  placeholder,
+  label,
+}: CharacterSearchProps) {
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  return (
+    <div className="relative">
+      <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        ref={inputRef}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            onChange('')
+            event.currentTarget.blur()
+          }
+        }}
+        placeholder={placeholder}
+        aria-label={label}
+        className="h-8 bg-background pl-8 pr-9 text-xs"
+      />
+      {value && (
+        <button
+          type="button"
+          onClick={() => {
+            onChange('')
+            inputRef.current?.focus()
+          }}
+          aria-label="清空角色搜索"
+          className="absolute top-1/2 right-2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <X className="size-3.5" />
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function IdvPredictorTool() {
   const [configured, setConfigured] = useState(hasSupabaseConfig)
   const [reference, setReference] = useState<IdvReferenceData | null>(null)
   const [loading, setLoading] = useState(hasSupabaseConfig)
   const [error, setError] = useState('')
   const [bans, setBans] = useState<Bans>(['', '', ''])
+  const [banQuery, setBanQuery] = useState('')
+  const [hunterQuery, setHunterQuery] = useState('')
   const [mapId, setMapId] = useState('')
   const [result, setResult] = useState<PredictionResult | null>(null)
   const [predicting, setPredicting] = useState(false)
@@ -147,6 +213,15 @@ export function IdvPredictorTool() {
     const hunters = characters.filter(isHunter)
     return hunters.length > 0 ? hunters : characters
   }, [characters])
+
+  const visibleBanOptions = useMemo(
+    () => filterCharacters(banOptions, banQuery),
+    [banOptions, banQuery],
+  )
+  const visibleHunterOptions = useMemo(
+    () => filterCharacters(hunterOptions, hunterQuery),
+    [hunterOptions, hunterQuery],
+  )
 
   const nameById = useMemo(
     () => new Map(characters.map((c) => [c.id, c.name])),
@@ -268,21 +343,33 @@ export function IdvPredictorTool() {
 
           <div className="flex flex-col gap-4 p-4">
             <div>
-              <div className="mb-2 flex items-center justify-between">
+              <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-muted-foreground">
                   角色列表
                 </p>
                 <span className="text-[11px] text-muted-foreground">
-                  点击加入禁用
+                  {banQuery
+                    ? `找到 ${visibleBanOptions.length} / ${banOptions.length} 个角色`
+                    : '点击加入禁用'}
                 </span>
               </div>
+              <CharacterSearch
+                value={banQuery}
+                onChange={setBanQuery}
+                placeholder="搜索角色名…"
+                label="搜索可禁用角色"
+              />
               {banOptions.length === 0 ? (
-                <p className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+                <p className="mt-2 rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
                   暂无角色数据，请先导入角色。
                 </p>
+              ) : visibleBanOptions.length === 0 ? (
+                <p className="mt-2 rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+                  没有匹配的角色，换个关键词试试。
+                </p>
               ) : (
-                <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-7 lg:grid-cols-9">
-                  {banOptions.map((character) => {
+                <div className="mt-2 grid grid-cols-5 gap-1.5 sm:grid-cols-7 lg:grid-cols-9">
+                  {visibleBanOptions.map((character) => {
                     const banned = bans.includes(character.id)
                     return (
                       <button
@@ -555,21 +642,35 @@ export function IdvPredictorTool() {
             </summary>
             <div className="space-y-4 p-4">
               <div>
-                <div className="mb-2 flex items-center justify-between">
+                <div className="mb-2 flex items-center justify-between gap-2">
                   <p className="text-xs font-medium text-muted-foreground">
                     实际登场监管者
                   </p>
                   <span className="text-[11px] text-muted-foreground">
-                    {hunterId ? '已选中' : '点击选择'}
+                    {hunterQuery
+                      ? `找到 ${visibleHunterOptions.length} / ${hunterOptions.length} 个角色`
+                      : hunterId
+                        ? '已选中'
+                        : '点击选择'}
                   </span>
                 </div>
+                <CharacterSearch
+                  value={hunterQuery}
+                  onChange={setHunterQuery}
+                  placeholder="搜索监管者名…"
+                  label="搜索监管者"
+                />
                 {hunterOptions.length === 0 ? (
-                  <p className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+                  <p className="mt-2 rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
                     暂无监管者数据，请先导入角色。
                   </p>
+                ) : visibleHunterOptions.length === 0 ? (
+                  <p className="mt-2 rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+                    没有匹配的角色，换个关键词试试。
+                  </p>
                 ) : (
-                  <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-5 xl:grid-cols-6">
-                    {hunterOptions.map((character) => {
+                  <div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-5 xl:grid-cols-6">
+                    {visibleHunterOptions.map((character) => {
                       const selected = hunterId === character.id
                       return (
                         <button
