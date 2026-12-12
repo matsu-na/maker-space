@@ -16,6 +16,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import {
   DEFAULT_COLUMN_WIDTH,
@@ -48,6 +49,9 @@ export function MemoPage() {
   const [copiedRowId, setCopiedRowId] = useState<string | null>(null)
   const [copiedCellId, setCopiedCellId] = useState<string | null>(null)
   const [editingCell, setEditingCell] = useState<string | null>(null)
+  const [pendingDeleteColumn, setPendingDeleteColumn] = useState<number | null>(
+    null,
+  )
   const resizingRef = useRef<{
     index: number
     startX: number
@@ -120,9 +124,13 @@ export function MemoPage() {
     commit({ ...table, rows: table.rows.filter((row) => row.id !== rowId) })
   }
 
-  const removeColumn = (index: number) => {
-    const name = table.columns[index].title || '未命名字段'
-    if (!window.confirm(`确定删除字段「${name}」吗？此操作无法撤销。`)) return
+  const requestRemoveColumn = (index: number) => {
+    setPendingDeleteColumn(index)
+  }
+
+  const confirmRemoveColumn = () => {
+    if (pendingDeleteColumn === null) return
+    const index = pendingDeleteColumn
     commit({
       ...table,
       columns: table.columns.filter((_, i) => i !== index),
@@ -131,7 +139,13 @@ export function MemoPage() {
         cells: row.cells.filter((_, i) => i !== index),
       })),
     })
+    setPendingDeleteColumn(null)
   }
+
+  const deletingColumnName =
+    pendingDeleteColumn === null
+      ? ''
+      : table.columns[pendingDeleteColumn]?.title || '未命名字段'
 
   const updateTitle = (index: number, value: string) => {
     commit({
@@ -382,7 +396,7 @@ export function MemoPage() {
                         />
                         <button
                           type="button"
-                          onClick={() => removeColumn(index)}
+                          onClick={() => requestRemoveColumn(index)}
                           title="删除该字段"
                           aria-label={`删除第 ${index + 1} 个字段`}
                           className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground/50 opacity-0 transition-all hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100"
@@ -603,6 +617,18 @@ export function MemoPage() {
         <HardDrive className="mt-0.5 size-3.5 shrink-0" />
         数据保存在浏览器 localStorage 中；「复制」会导出为制表符分隔文本，可直接粘贴到 Excel。
       </div>
+
+      <ConfirmDialog
+        open={pendingDeleteColumn !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDeleteColumn(null)
+        }}
+        title="删除字段"
+        description={`确定删除字段「${deletingColumnName}」吗？该字段的所有单元格内容都会被移除，此操作无法撤销。`}
+        confirmLabel="删除字段"
+        destructive
+        onConfirm={confirmRemoveColumn}
+      />
     </motion.div>
   )
 }

@@ -16,6 +16,7 @@ import {
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import {
   Card,
   CardContent,
@@ -121,6 +122,7 @@ export function StoragePage() {
   const [showKey, setShowKey] = useState(false)
   const [busy, setBusy] = useState<'save' | 'test' | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
 
   const update = <K extends keyof SupabaseConfigInput>(
     key: K,
@@ -168,11 +170,7 @@ export function StoragePage() {
     }
   }
 
-  const handleClear = () => {
-    if (!window.confirm('确定要清除本机保存的 Supabase 配置吗？')) {
-      return
-    }
-
+  const confirmClear = () => {
     clearSupabaseConfig()
     const empty = emptySupabaseConfig()
     setSaved(empty)
@@ -313,7 +311,7 @@ export function StoragePage() {
               <Button
                 type="button"
                 variant="ghost"
-                onClick={handleClear}
+                onClick={() => setClearConfirmOpen(true)}
                 disabled={busy !== null}
                 className="ml-auto text-muted-foreground hover:text-foreground"
               >
@@ -364,6 +362,16 @@ export function StoragePage() {
           </CardContent>
         </Card>
       </div>
+
+      <ConfirmDialog
+        open={clearConfirmOpen}
+        onOpenChange={setClearConfirmOpen}
+        title="清除 Supabase 配置"
+        description="确定要清除本机保存的 Supabase 配置吗？清除后需要重新填写地址和密钥。"
+        confirmLabel="清除"
+        destructive
+        onConfirm={confirmClear}
+      />
     </motion.div>
   )
 }

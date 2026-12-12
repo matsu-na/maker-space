@@ -22,6 +22,7 @@ import { Link } from 'react-router'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { useTheme, type Theme } from '@/hooks/use-theme'
 import {
@@ -101,6 +102,7 @@ export function SettingsPage() {
     amapConfig.securityCode,
   )
   const [amapError, setAmapError] = useState<string | null>(null)
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false)
 
   const configured = Boolean(config.url && config.anonKey)
   const amapConfigured = isAmapConfigured(amapConfig)
@@ -135,13 +137,7 @@ export function SettingsPage() {
     setAmapConfig(loadAmapConfig())
   }
 
-  const handleResetLocalData = () => {
-    const confirmed = window.confirm(
-      '确定要清除所有本地数据吗？Supabase 配置与主题偏好都会被删除。',
-    )
-
-    if (!confirmed) return
-
+  const confirmResetLocalData = () => {
     Object.keys(window.localStorage)
       .filter((key) => key.startsWith('maker-space-'))
       .forEach((key) => window.localStorage.removeItem(key))
@@ -338,7 +334,7 @@ export function SettingsPage() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={handleResetLocalData}
+              onClick={() => setResetConfirmOpen(true)}
               className="text-muted-foreground hover:text-foreground"
             >
               <Trash />
@@ -397,6 +393,16 @@ export function SettingsPage() {
           </div>
         </SettingRow>
       </div>
+
+      <ConfirmDialog
+        open={resetConfirmOpen}
+        onOpenChange={setResetConfirmOpen}
+        title="清除本地数据"
+        description="确定要清除所有本地数据吗？Supabase 配置与主题偏好都会被删除，页面随后将重新加载。"
+        confirmLabel="清除"
+        destructive
+        onConfirm={confirmResetLocalData}
+      />
     </motion.div>
   )
 }
