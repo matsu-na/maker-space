@@ -5,6 +5,7 @@ import {
   CalendarCheck,
   Compass,
   Database,
+  NotebookPen,
   PanelLeftClose,
   PanelLeftOpen,
   Radio,
@@ -29,6 +30,7 @@ const workspaceNav: NavItem[] = [
   { label: '导航', to: '/', icon: Compass, end: true },
   { label: '打卡图', to: '/checkin', icon: CalendarCheck },
   { label: '工具箱', to: '/tools', icon: Wrench },
+  { label: '备忘录', to: '/memo', icon: NotebookPen },
   { label: '文档', to: '/docs', icon: BookOpen },
   { label: '屏幕直播', to: '/live', icon: Radio },
 ]

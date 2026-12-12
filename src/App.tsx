@@ -25,6 +25,12 @@ const LivePage = lazy(() =>
   })),
 )
 
+const MemoPage = lazy(() =>
+  import('@/pages/memo').then((module) => ({
+    default: module.MemoPage,
+  })),
+)
+
 const WatchPage = lazy(() =>
   import('@/pages/watch').then((module) => ({
     default: module.WatchPage,
@@ -116,6 +122,14 @@ function App() {
           element={
             <Suspense fallback={<PageLoading />}>
               <LivePage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="memo"
+          element={
+            <Suspense fallback={<PageLoading />}>
+              <MemoPage />
             </Suspense>
           }
         />
