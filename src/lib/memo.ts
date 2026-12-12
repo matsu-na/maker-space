@@ -1,14 +1,24 @@
 export const MEMO_TABLE_STORAGE_KEY = 'maker-space-memo-table'
 const LEGACY_MEMOS_STORAGE_KEY = 'maker-space-memos'
 
+export const DEFAULT_COLUMN_WIDTH = 180
+export const MIN_COLUMN_WIDTH = 100
+export const MAX_COLUMN_WIDTH = 600
+
+export const DEFAULT_ROW_HEIGHT = 40
+export const MIN_ROW_HEIGHT = 32
+export const MAX_ROW_HEIGHT = 400
+
 export type MemoColumn = {
   id: string
   title: string
+  width?: number
 }
 
 export type MemoRow = {
   id: string
   cells: string[]
+  height?: number
 }
 
 export type MemoTable = {
@@ -28,16 +38,26 @@ function asString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback
 }
 
+function asWidth(value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined
+  return Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, Math.round(value)))
+}
+
+function asHeight(value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined
+  return Math.min(MAX_ROW_HEIGHT, Math.max(MIN_ROW_HEIGHT, Math.round(value)))
+}
+
 function defaultTable(): MemoTable {
   return {
     columns: [
-      { id: makeMemoId(), title: '标题' },
-      { id: makeMemoId(), title: '内容' },
-      { id: makeMemoId(), title: '备注' },
+      { id: makeMemoId(), title: '标题', width: DEFAULT_COLUMN_WIDTH },
+      { id: makeMemoId(), title: '内容', width: DEFAULT_COLUMN_WIDTH },
+      { id: makeMemoId(), title: '备注', width: DEFAULT_COLUMN_WIDTH },
     ],
     rows: [
-      { id: makeMemoId(), cells: ['', '', ''] },
-      { id: makeMemoId(), cells: ['', '', ''] },
+      { id: makeMemoId(), cells: ['', '', ''], height: DEFAULT_ROW_HEIGHT },
+      { id: makeMemoId(), cells: ['', '', ''], height: DEFAULT_ROW_HEIGHT },
     ],
     updatedAt: new Date().toISOString(),
   }
@@ -56,6 +76,7 @@ function normalizeTable(value: unknown): MemoTable | null {
     .map((item) => ({
       id: asString(item.id, makeMemoId()),
       title: asString(item.title),
+      width: asWidth(item.width) ?? DEFAULT_COLUMN_WIDTH,
     }))
 
   const rows: MemoRow[] = raw.rows
@@ -67,10 +88,12 @@ function normalizeTable(value: unknown): MemoTable | null {
       cells: Array.isArray(item.cells)
         ? item.cells.map((cell) => asString(cell))
         : [],
+      height: asHeight(item.height) ?? DEFAULT_ROW_HEIGHT,
     }))
     .map((row) => ({
       id: row.id,
       cells: columns.map((_, index) => row.cells[index] ?? ''),
+      height: row.height,
     }))
 
   return {
@@ -90,9 +113,9 @@ function migrateLegacyMemos(): MemoTable | null {
     if (!Array.isArray(parsed) || parsed.length === 0) return null
 
     const columns: MemoColumn[] = [
-      { id: makeMemoId(), title: '标题' },
-      { id: makeMemoId(), title: '内容' },
-      { id: makeMemoId(), title: '更新时间' },
+      { id: makeMemoId(), title: '标题', width: DEFAULT_COLUMN_WIDTH },
+      { id: makeMemoId(), title: '内容', width: DEFAULT_COLUMN_WIDTH },
+      { id: makeMemoId(), title: '更新时间', width: DEFAULT_COLUMN_WIDTH },
     ]
     const rows: MemoRow[] = parsed
       .filter((item): item is Record<string, unknown> => {
@@ -105,6 +128,7 @@ function migrateLegacyMemos(): MemoTable | null {
           asString(item.content),
           asString(item.updatedAt),
         ],
+        height: DEFAULT_ROW_HEIGHT,
       }))
 
     return { columns, rows, updatedAt: new Date().toISOString() }

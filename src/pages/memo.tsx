@@ -11,13 +11,19 @@ import {
   Type,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import {
+  DEFAULT_COLUMN_WIDTH,
+  DEFAULT_ROW_HEIGHT,
+  MAX_COLUMN_WIDTH,
+  MAX_ROW_HEIGHT,
+  MIN_COLUMN_WIDTH,
+  MIN_ROW_HEIGHT,
   loadMemoTable,
   makeMemoId,
   saveMemoTable,
@@ -39,12 +45,41 @@ export function MemoPage() {
   const [table, setTable] = useState<MemoTable>(loadMemoTable)
   const [query, setQuery] = useState('')
   const [copied, setCopied] = useState(false)
+  const [copiedRowId, setCopiedRowId] = useState<string | null>(null)
+  const [copiedCellId, setCopiedCellId] = useState<string | null>(null)
+  const [editingCell, setEditingCell] = useState<string | null>(null)
+  const resizingRef = useRef<{
+    index: number
+    startX: number
+    startWidth: number
+  } | null>(null)
+  const rowResizingRef = useRef<{
+    rowId: string
+    startY: number
+    startHeight: number
+  } | null>(null)
+  const tableRef = useRef(table)
+  useEffect(() => {
+    tableRef.current = table
+  }, [table])
 
   useEffect(() => {
     if (!copied) return
     const timer = window.setTimeout(() => setCopied(false), 1600)
     return () => window.clearTimeout(timer)
   }, [copied])
+
+  useEffect(() => {
+    if (!copiedRowId) return
+    const timer = window.setTimeout(() => setCopiedRowId(null), 1600)
+    return () => window.clearTimeout(timer)
+  }, [copiedRowId])
+
+  useEffect(() => {
+    if (!copiedCellId) return
+    const timer = window.setTimeout(() => setCopiedCellId(null), 1600)
+    return () => window.clearTimeout(timer)
+  }, [copiedCellId])
 
   const commit = (next: MemoTable) => {
     const updated = { ...next, updatedAt: new Date().toISOString() }
@@ -57,7 +92,11 @@ export function MemoPage() {
       ...table,
       rows: [
         ...table.rows,
-        { id: makeMemoId(), cells: table.columns.map(() => '') },
+        {
+          id: makeMemoId(),
+          cells: table.columns.map(() => ''),
+          height: DEFAULT_ROW_HEIGHT,
+        },
       ],
     })
   }
@@ -67,7 +106,11 @@ export function MemoPage() {
       ...table,
       columns: [
         ...table.columns,
-        { id: makeMemoId(), title: `字段 ${table.columns.length + 1}` },
+        {
+          id: makeMemoId(),
+          title: `字段 ${table.columns.length + 1}`,
+          width: DEFAULT_COLUMN_WIDTH,
+        },
       ],
       rows: table.rows.map((row) => ({ ...row, cells: [...row.cells, ''] })),
     })
@@ -99,6 +142,83 @@ export function MemoPage() {
     })
   }
 
+  const startResize = (
+    event: ReactPointerEvent<HTMLDivElement>,
+    index: number,
+  ) => {
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    resizingRef.current = {
+      index,
+      startX: event.clientX,
+      startWidth: table.columns[index].width ?? DEFAULT_COLUMN_WIDTH,
+    }
+  }
+
+  const moveResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const resizing = resizingRef.current
+    if (!resizing) return
+    const delta = event.clientX - resizing.startX
+    const width = Math.min(
+      MAX_COLUMN_WIDTH,
+      Math.max(MIN_COLUMN_WIDTH, resizing.startWidth + delta),
+    )
+    const next = {
+      ...tableRef.current,
+      columns: tableRef.current.columns.map((column, i) =>
+        i === resizing.index ? { ...column, width } : column,
+      ),
+    }
+    tableRef.current = next
+    setTable(next)
+  }
+
+  const endResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!resizingRef.current) return
+    event.currentTarget.releasePointerCapture(event.pointerId)
+    resizingRef.current = null
+    saveMemoTable(tableRef.current)
+  }
+
+  const startRowResize = (
+    event: ReactPointerEvent<HTMLDivElement>,
+    rowId: string,
+  ) => {
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    const row = tableRef.current.rows.find((item) => item.id === rowId)
+    rowResizingRef.current = {
+      rowId,
+      startY: event.clientY,
+      startHeight: row?.height ?? DEFAULT_ROW_HEIGHT,
+    }
+  }
+
+  const moveRowResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const resizing = rowResizingRef.current
+    if (!resizing) return
+    const delta = event.clientY - resizing.startY
+    const height = Math.min(
+      MAX_ROW_HEIGHT,
+      Math.max(MIN_ROW_HEIGHT, resizing.startHeight + delta),
+    )
+    const next = {
+      ...tableRef.current,
+      rows: tableRef.current.rows.map((row) =>
+        row.id === resizing.rowId ? { ...row, height } : row,
+      ),
+    }
+    tableRef.current = next
+    setTable(next)
+  }
+
+  const endRowResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!rowResizingRef.current) return
+    event.currentTarget.releasePointerCapture(event.pointerId)
+    rowResizingRef.current = null
+    saveMemoTable(tableRef.current)
+  }
+
   const updateCell = (rowId: string, colIndex: number, value: string) => {
     commit({
       ...table,
@@ -117,6 +237,29 @@ export function MemoPage() {
     try {
       await navigator.clipboard.writeText(tableToTsv(table))
       setCopied(true)
+    } catch {
+      // 剪贴板不可用时保持原状。
+    }
+  }
+
+  const copyRow = async (rowId: string) => {
+    const row = table.rows.find((item) => item.id === rowId)
+    if (!row) return
+    try {
+      await navigator.clipboard.writeText(row.cells.join('\t'))
+      setCopiedRowId(rowId)
+    } catch {
+      // 剪贴板不可用时保持原状。
+    }
+  }
+
+  const copyCell = async (rowId: string, colIndex: number) => {
+    const row = table.rows.find((item) => item.id === rowId)
+    const value = row?.cells[colIndex] ?? ''
+    if (!value) return
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopiedCellId(`${rowId}:${colIndex}`)
     } catch {
       // 剪贴板不可用时保持原状。
     }
@@ -143,32 +286,14 @@ export function MemoPage() {
       transition={{ duration: 0.4, ease: 'easeOut' }}
       className="pb-4"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Badge
-            variant="outline"
-            className="mb-3 bg-background/50 text-muted-foreground"
-          >
-            <Table2 />
-            备忘录
-          </Badge>
-          <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-            表格备忘录
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            像在线表格一样记录：单击单元格即可编辑，可自由增删行列，数据只保存在当前浏览器。
-          </p>
-        </div>
-        <Badge variant="outline" className="rounded-full px-3 py-1">
-          {table.rows.length} 条记录
-        </Badge>
-      </div>
-
-      <Card className="mt-8 gap-0 overflow-hidden py-0">
+      <Card className="gap-0 overflow-hidden py-0">
         <div className="flex flex-wrap items-center gap-1 border-b px-2 py-2">
           <span className="flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1.5 text-xs font-medium">
             <Table2 className="size-3.5" />
             表格视图
+            <span className="ml-1 font-normal text-muted-foreground">
+              {table.rows.length} 条记录
+            </span>
           </span>
           <span className="mx-1 h-4 w-px bg-border" />
           <Button type="button" size="sm" variant="ghost" onClick={addColumn}>
@@ -228,16 +353,23 @@ export function MemoPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] border-collapse text-sm">
+            <table className="w-full table-fixed border-collapse text-sm" style={{ minWidth: Math.max(720, 56 + table.columns.reduce((sum, column) => sum + (column.width ?? DEFAULT_COLUMN_WIDTH), 0) + 44) }}>
+              <colgroup>
+                <col className="w-14" />
+                {table.columns.map((column) => (
+                  <col key={column.id} style={{ width: column.width ?? DEFAULT_COLUMN_WIDTH }} />
+                ))}
+                <col className="w-11" />
+              </colgroup>
               <thead>
                 <tr className="bg-muted/40">
-                  <th className="w-11 border-r border-b px-2 py-0 text-center text-[11px] font-normal text-muted-foreground">
+                  <th className="border-r border-b px-2 py-0 text-center text-[11px] font-normal text-muted-foreground">
                     #
                   </th>
                   {table.columns.map((column, index) => (
                     <th
                       key={column.id}
-                      className="group min-w-[180px] border-r border-b px-3 py-0 text-left"
+                      className="group relative border-r border-b px-3 py-0 text-left"
                     >
                       <div className="flex h-10 items-center gap-1.5">
                         <Type className="size-3.5 shrink-0 text-muted-foreground" />
@@ -258,9 +390,19 @@ export function MemoPage() {
                           <X className="size-3.5" />
                         </button>
                       </div>
+                      <div
+                        role="separator"
+                        aria-orientation="vertical"
+                        aria-label={`调整第 ${index + 1} 个字段列宽`}
+                        title="拖拽调整列宽"
+                        onPointerDown={(event) => startResize(event, index)}
+                        onPointerMove={moveResize}
+                        onPointerUp={endResize}
+                        className="absolute top-0 -right-1 z-10 h-full w-2 cursor-col-resize touch-none select-none after:absolute after:top-1/2 after:left-1/2 after:h-5 after:w-0.5 after:-translate-x-1/2 after:-translate-y-1/2 after:rounded-full after:bg-transparent after:transition-colors hover:after:bg-primary/60"
+                      />
                     </th>
                   ))}
-                  <th className="w-11 border-b text-center">
+                  <th className="border-b text-center">
                     <button
                       type="button"
                       onClick={addColumn}
@@ -277,43 +419,144 @@ export function MemoPage() {
                 {visibleRows.map((row) => {
                   const displayIndex =
                     table.rows.findIndex((item) => item.id === row.id) + 1
+                  const rowHeight = row.height ?? DEFAULT_ROW_HEIGHT
+                  const visibleLines = Math.max(
+                    1,
+                    Math.floor((rowHeight - 12) / 18),
+                  )
                   return (
-                    <tr key={row.id} className="group hover:bg-muted/25">
-                      <td className="w-11 border-r border-b px-1 text-center">
-                        <span className="block py-2.5 text-[11px] tabular-nums text-muted-foreground group-hover:hidden">
-                          {displayIndex}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => removeRow(row.id)}
-                          title="删除该记录"
-                          aria-label={`删除第 ${displayIndex} 条记录`}
-                          className="mx-auto hidden size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive group-hover:flex"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
+                    <tr
+                      key={row.id}
+                      className="group hover:bg-muted/25"
+                      style={{ height: rowHeight }}
+                    >
+                      <td className="relative border-r border-b px-1 text-center align-middle">
+                        <div className="flex h-full items-center justify-center">
+                          <span className="text-[11px] tabular-nums text-muted-foreground group-hover:hidden">
+                            {displayIndex}
+                          </span>
+                          <div className="hidden items-center justify-center gap-0.5 group-hover:flex">
+                            <button
+                              type="button"
+                              onClick={() => copyRow(row.id)}
+                              title="复制该记录"
+                              aria-label={`复制第 ${displayIndex} 条记录`}
+                              className="flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            >
+                              {copiedRowId === row.id ? (
+                                <Check className="size-3 text-emerald-600" />
+                              ) : (
+                                <Copy className="size-3" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeRow(row.id)}
+                              title="删除该记录"
+                              aria-label={`删除第 ${displayIndex} 条记录`}
+                              className="flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                            >
+                              <Trash2 className="size-3" />
+                            </button>
+                          </div>
+                        </div>
+                        <div
+                          role="separator"
+                          aria-orientation="horizontal"
+                          aria-label={`调整第 ${displayIndex} 条记录的行高`}
+                          title="拖拽调整行高"
+                          onPointerDown={(event) =>
+                            startRowResize(event, row.id)
+                          }
+                          onPointerMove={moveRowResize}
+                          onPointerUp={endRowResize}
+                          className="absolute inset-x-0 bottom-0 z-10 h-1.5 cursor-row-resize touch-none select-none after:absolute after:inset-x-1 after:top-1/2 after:h-0.5 after:-translate-y-1/2 after:rounded-full after:bg-transparent after:transition-colors hover:after:bg-primary/60"
+                        />
                       </td>
-                      {table.columns.map((column, colIndex) => (
-                        <td
-                          key={column.id}
-                          className="border-r border-b p-0 align-middle"
-                        >
-                          <input
-                            value={row.cells[colIndex] ?? ''}
-                            onChange={(event) =>
-                              updateCell(row.id, colIndex, event.target.value)
-                            }
-                            placeholder={colIndex === 0 ? '输入内容…' : ''}
-                            aria-label={`第 ${displayIndex} 行 ${column.title || `字段 ${colIndex + 1}`}`}
-                            className={cn(
-                              'h-10 w-full bg-transparent px-3 text-xs outline-none transition-shadow',
-                              'placeholder:text-muted-foreground/50',
-                              colIndex === 0 && 'font-medium text-foreground',
-                              'focus:shadow-[inset_0_0_0_2px_var(--ring)] focus:bg-background/60',
+                      {table.columns.map((column, colIndex) => {
+                        const cellValue = row.cells[colIndex] ?? ''
+                        const cellKey = `${row.id}:${colIndex}`
+                        const cellCopied = copiedCellId === cellKey
+                        const isEditing = editingCell === cellKey
+                        const label = `第 ${displayIndex} 行 ${column.title || `字段 ${colIndex + 1}`}`
+                        return (
+                          <td
+                            key={column.id}
+                            className="group/cell relative border-r border-b p-0 align-middle"
+                          >
+                            {isEditing ? (
+                              <textarea
+                                autoFocus
+                                value={cellValue}
+                                onChange={(event) =>
+                                  updateCell(row.id, colIndex, event.target.value)
+                                }
+                                onBlur={() => setEditingCell(null)}
+                                onKeyDown={(event) => {
+                                  if (event.key === 'Escape') {
+                                    event.currentTarget.blur()
+                                  }
+                                }}
+                                aria-label={label}
+                                className={cn(
+                                  'absolute inset-0 z-[1] h-full w-full resize-none bg-background px-3 py-1.5 pr-8 text-xs leading-[18px] outline-none',
+                                  'shadow-[inset_0_0_0_2px_var(--ring)]',
+                                  colIndex === 0 && 'font-medium text-foreground',
+                                )}
+                              />
+                            ) : (
+                              <div
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => setEditingCell(cellKey)}
+                                onKeyDown={(event) => {
+                                  if (event.key === 'Enter' || event.key === ' ') {
+                                    event.preventDefault()
+                                    setEditingCell(cellKey)
+                                  }
+                                }}
+                                aria-label={label}
+                                className={cn(
+                                  'flex h-full w-full cursor-text items-start overflow-hidden px-3 py-1.5 pr-8 text-xs leading-[18px] outline-none',
+                                  colIndex === 0 && 'font-medium text-foreground',
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    'min-w-0 whitespace-pre-wrap break-words',
+                                    !cellValue &&
+                                      colIndex === 0 &&
+                                      'text-muted-foreground/50',
+                                  )}
+                                  style={{
+                                    display: '-webkit-box',
+                                    WebkitBoxOrient: 'vertical',
+                                    WebkitLineClamp: visibleLines,
+                                    overflow: 'hidden',
+                                  }}
+                                >
+                                  {cellValue ||
+                                    (colIndex === 0 ? '输入内容…' : '')}
+                                </span>
+                              </div>
                             )}
-                          />
-                        </td>
-                      ))}
+                            <button
+                              type="button"
+                              onClick={() => copyCell(row.id, colIndex)}
+                              disabled={!cellValue}
+                              title="复制单元格内容"
+                              aria-label={`复制第 ${displayIndex} 行 ${column.title || `字段 ${colIndex + 1}`} 的内容`}
+                              className="absolute top-1/2 right-1 z-[2] flex size-5 -translate-y-1/2 items-center justify-center rounded bg-background/90 text-muted-foreground opacity-0 shadow-xs transition-opacity hover:text-foreground disabled:cursor-default group-hover/cell:opacity-100 group-focus-within/cell:opacity-100 focus-visible:opacity-100"
+                            >
+                              {cellCopied ? (
+                                <Check className="size-3 text-emerald-600" />
+                              ) : (
+                                <Copy className="size-3" />
+                              )}
+                            </button>
+                          </td>
+                        )
+                      })}
                       <td className="border-b" />
                     </tr>
                   )
@@ -350,7 +593,7 @@ export function MemoPage() {
         <div className="flex items-center justify-between gap-3 border-t px-4 py-2 text-[11px] text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <GripVertical className="size-3.5" />
-            单击单元格编辑，改动自动保存
+            单击单元格编辑，内容超出自动省略；拖拽行号底边调行高、表头边缘调列宽
           </span>
           <span>更新于 {formatDate(table.updatedAt)}</span>
         </div>
